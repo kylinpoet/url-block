@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网址管控管理</title>
+<style>
+:root {
+  --primary: #2563EB;
+  --primary-dark: #1D4ED8;
+  --bg: #F5F7FA;
+  --card: #FFFFFF;
+  --text: #1F2937;
+  --text-sub: #6B7280;
+  --border: #E5E7EB;
+  --danger: #DC2626;
+  --ok: #16A34A;
+  --warn: #F59E0B;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+header {
+  background: linear-gradient(135deg, #1E40AF, #2563EB);
+  color: #fff;
+  padding: 18px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(37,99,235,.25);
+}
+header h1 { font-size: 20px; font-weight: 600; letter-spacing: .5px; }
+header .ver { font-size: 13px; opacity: .85; background: rgba(255,255,255,.15); padding: 4px 12px; border-radius: 999px; }
+main {
+  max-width: 1100px;
+  margin: 32px auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  overflow: hidden;
+}
+.card h2 {
+  font-size: 15px;
+  font-weight: 500;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card h2 .badge {
+  font-size: 12px;
+  color: var(--primary);
+  background: #EFF6FF;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.card .body { padding: 20px; }
+textarea {
+  width: 100%;
+  min-height: 320px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  resize: vertical;
+  transition: border-color .15s, box-shadow .15s;
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.hint { color: var(--text-sub); font-size: 12.5px; margin-top: 10px; line-height: 1.8; }
+.hint code {
+  background: #F3F4F6;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--primary-dark);
+}
+.actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 9px 22px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(37,99,235,.3); }
+.btn-primary:active { transform: translateY(0); }
+.btn-ghost { background: transparent; color: var(--text-sub); }
+.btn-ghost:hover { color: var(--danger); background: #FEF2F2; }
+.toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all .25s;
+  z-index: 99;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.ok { background: var(--ok); }
+.toast.err { background: var(--danger); }
+.stat-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.stat {
+  flex: 1;
+  background: #F9FAFB;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  text-align: center;
+}
+.stat b { display: block; font-size: 20px; color: var(--primary); }
+.stat span { font-size: 12px; color: var(--text-sub); }
+.stu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed; /* 固定列宽，列宽由 colgroup 统一控制，不再被内容挤压换行 */
+}
+.stu-table th, .stu-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.stu-table td.ellip { overflow: hidden; text-overflow: ellipsis; }
+.stu-table th.sortable { cursor: pointer; user-select: none; }
+.stu-table th.sortable:hover { color: var(--primary); }
+.sort-ico { color: var(--primary); font-size: 10px; margin-left: 3px; }
+.stu-table th.sortable.active { color: var(--primary-dark); }
+.stu-table th { color: var(--text-sub); font-weight: 500; font-size: 12px; }
+.stu-table .id-cell { font-family: Consolas, monospace; font-size: 12px; }
+.stu-table .empty { color: var(--text-sub); text-align: center; padding: 24px 10px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.dot.on { background: var(--ok); }
+.dot.off { background: #C4C9D4; }
+.mode-sel {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12.5px;
+  background: #fff;
+  cursor: pointer;
+}
+.stu-table td:last-child, .stu-table th:last-child { text-align: right; }
+/* 行内"删除记录"按钮：小尺寸，仅作用于本行 */
+.stu-table .row-del {
+  padding: 3px 10px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+.stu-table .row-del:hover { border-color: var(--danger); color: var(--danger); background: #FEF2F2; }
+.sel-col { width: 34px; }
+.stu-table .sel-col, .stu-table td.sel-col { text-align: center; padding-left: 14px; }
+.card.wide { grid-column: 1 / -1; } /* 学生机表格整宽显示，避免列被挤压 */
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; }
+}
+.chk { width: 15px; height: 15px; cursor: pointer; accent-color: var(--primary); vertical-align: middle; }
+tr.sel-row { background: #EFF6FF; }
+
+/* ---- 登录遮罩 ---- */
+.login-mask {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(15, 23, 42, .55);
+  display: none; align-items: center; justify-content: center;
+}
+.login-mask.show { display: flex; }
+.login-card {
+  background: var(--card); border-radius: 14px; padding: 26px 24px; width: 340px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, .28);
+}
+.login-card h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+.login-card .sub { font-size: 12.5px; color: var(--text-sub); margin-bottom: 16px; line-height: 1.7; }
+.login-card input {
+  width: 100%; padding: 10px 12px; font-size: 14px;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.login-card input:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+}
+.login-card .err { color: var(--danger); font-size: 12.5px; margin-top: 10px; min-height: 16px; }
+header .hbtn {
+  background: rgba(255, 255, 255, .15); color: #fff; font-weight: 400; font-size: 13px;
+  border: 1px solid rgba(255, 255, 255, .35); padding: 6px 14px; border-radius: 999px;
+}
+header .hbtn:hover { background: rgba(255, 255, 255, .3); }
+
+/* ---- 管理密码 ---- */
+.pass-row { display: flex; gap: 8px; margin-top: 8px; }
+.pass-row input {
+  flex: 1; min-width: 0; padding: 8px 10px; font-size: 13px;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.pass-note { font-size: 12.5px; color: var(--text-sub); margin-top: 8px; line-height: 1.7; }
+
+/* ---- 机房分组 ---- */
+.group-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 12px; padding: 10px 12px; font-size: 13px;
+  background: #F9FAFB; border: 1px solid var(--border); border-radius: 8px;
+}
+.group-bar label { color: var(--text-sub); }
+.group-bar select, .group-bar input {
+  padding: 6px 10px; font-size: 13px; background: #fff;
+  border: 1px solid var(--border); border-radius: 6px; max-width: 160px;
+}
+.group-bar button {
+  padding: 6px 12px; font-size: 12.5px; border-radius: 6px; font-weight: 400;
+  background: #fff; border: 1px solid var(--border); color: var(--text);
+}
+.group-bar button:hover { border-color: var(--primary); color: var(--primary-dark); }
+.group-bar button.danger:hover { border-color: var(--danger); color: var(--danger); background: #FEF2F2; }
+.group-bar .sp { flex: 1; }
+.gname {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  background: #EFF6FF; color: var(--primary-dark); font-size: 12.5px;
+}
+.gname.none { background: #F3F4F6; color: var(--text-sub); }
+
+.bulk-bar {
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.bulk-bar.show { display: flex; }
+.bulk-bar .cnt { color: var(--primary-dark); font-weight: 600; }
+.bulk-bar .sp { flex: 1; }
+.bulk-bar button {
+  padding: 5px 12px;
+  font-size: 12.5px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 400;
+}
+.bulk-bar button:hover { border-color: var(--primary); color: var(--primary-dark); }
+.bulk-bar button.danger:hover { border-color: var(--danger); color: var(--danger); background: #FEF2F2; }
+
+/* ---- 批量命令执行 ---- */
+.exec-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.exec-bar label { font-size: 13px; color: var(--text-sub); }
+.exec-bar select {
+  padding: 6px 10px; font-size: 13px; background: #fff;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.exec-bar .sp { flex: 1; }
+.exec-tip { font-size: 12.5px; color: var(--text-sub); }
+textarea.exec-area { min-height: 120px; }
+.exec-tasks { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.exec-task { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.exec-task > .head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; background: #F9FAFB; font-size: 13px;
+}
+.exec-task .head .t { font-weight: 600; }
+.exec-task .head .sp { flex: 1; }
+.exec-badge {
+  font-size: 12px; padding: 1px 9px; border-radius: 999px;
+  background: #EFF6FF; color: var(--primary-dark);
+}
+.exec-badge.done { background: #ECFDF5; color: var(--ok); }
+.exec-badge.run { background: #FFFBEB; color: var(--warn); }
+.exec-target { border-top: 1px solid var(--border); }
+.exec-target > .thead {
+  display: flex; gap: 10px; align-items: center;
+  padding: 7px 12px; font-size: 12.5px; color: var(--text-sub);
+}
+.exec-cmd { border-top: 1px dashed var(--border); padding: 7px 12px; }
+.exec-cmd .ct {
+  font-family: Consolas, "Courier New", monospace; font-size: 12.5px;
+  white-space: pre-wrap; word-break: break-all;
+}
+.exec-cmd .meta { font-size: 12px; color: var(--text-sub); margin-top: 3px; }
+.exec-out {
+  margin-top: 5px; background: #0F172A; color: #E2E8F0; border-radius: 6px;
+  padding: 8px 10px; font-family: Consolas, "Courier New", monospace; font-size: 12px;
+  white-space: pre-wrap; word-break: break-all; max-height: 280px; overflow: auto;
+}
+.exec-empty { color: var(--text-sub); font-size: 13px; padding: 14px; text-align: center; }
+
+/* ---- 远程电源管理 ---- */
+.power-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.power-bar label { font-size: 13px; color: var(--text-sub); }
+.power-bar input[type="number"] {
+  width: 74px; padding: 6px 8px; font-size: 13px;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.power-bar input[type="text"] {
+  width: 150px; padding: 6px 8px; font-size: 12.5px; font-family: Consolas, monospace;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.power-bar .sp { flex: 1; }
+.power-bar button {
+  padding: 6px 14px; font-size: 12.5px; border-radius: 6px; font-weight: 400;
+  background: #fff; border: 1px solid var(--border); color: var(--text);
+}
+.power-bar button:hover { border-color: var(--primary); color: var(--primary-dark); }
+.power-bar button.danger:hover { border-color: var(--danger); color: var(--danger); background: #FEF2F2; }
+.power-result { margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.power-item {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  font-size: 12.5px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 6px; background: #F9FAFB;
+}
+.power-item.ok { background: #ECFDF5; border-color: #A7F3D0; }
+.power-item.err { background: #FEF2F2; border-color: #FECACA; }
+.power-item .nm { font-weight: 600; }
+.power-item .msg { color: var(--text-sub); }
+.power-item .mac { font-family: Consolas, monospace; }
+.mac-in {
+  width: 152px; padding: 4px 8px; font-size: 12.5px; font-family: Consolas, monospace;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.mac-in:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.pw-btn {
+  padding: 3px 10px; font-size: 12px; border-radius: 6px; font-weight: 400;
+  background: #fff; border: 1px solid var(--border); color: var(--text);
+}
+.pw-btn:hover { border-color: var(--primary); color: var(--primary-dark); }
+.pw-btn.danger:hover { border-color: var(--danger); color: var(--danger); background: #FEF2F2; }
+
+/* ---- 机房布局（座位）---- */
+.layout-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 12px; padding: 10px 12px; font-size: 13px;
+  background: #F9FAFB; border: 1px solid var(--border); border-radius: 8px;
+}
+.layout-bar label { color: var(--text-sub); }
+.layout-bar input[type="number"] {
+  width: 66px; padding: 6px 8px; font-size: 13px;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.layout-bar select {
+  padding: 6px 10px; font-size: 13px; background: #fff;
+  border: 1px solid var(--border); border-radius: 6px; max-width: 190px;
+}
+.layout-bar button {
+  padding: 6px 12px; font-size: 12.5px; border-radius: 6px; font-weight: 400;
+  background: #fff; border: 1px solid var(--border); color: var(--text);
+}
+.layout-bar button:hover { border-color: var(--primary); color: var(--primary-dark); }
+.layout-bar button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.layout-bar button.on:hover { background: var(--primary-dark); color: #fff; }
+.layout-bar .sp { flex: 1; }
+.layout-bar .sep { width: 1px; height: 20px; background: var(--border); }
+.layout-tip { font-size: 12px; color: var(--text-sub); }
+.layout-group { margin-bottom: 18px; }
+.layout-group-title {
+  font-size: 13px; font-weight: 600; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.layout-group-title span { font-weight: 400; font-size: 12px; color: var(--text-sub); }
+.layout-scroll { overflow-x: auto; padding-bottom: 6px; }
+.seat-grid { display: grid; gap: 6px; margin-bottom: 12px; }
+.seat {
+  border: 1px solid var(--border); border-radius: 8px; background: #fff;
+  padding: 5px 7px; font-size: 12px; min-height: 74px;
+  display: flex; flex-direction: column; gap: 2px; overflow: hidden;
+}
+.seat.sel { border-color: var(--primary); background: #EFF6FF; }
+.seat.empty {
+  border-style: dashed; background: #FAFBFC; color: #C4C9D4;
+  align-items: center; justify-content: center; font-size: 11px; min-height: 46px;
+}
+.seat-top { display: flex; align-items: center; gap: 4px; }
+.seat-no { font-family: Consolas, monospace; font-size: 11px; color: var(--text-sub); }
+.seat-name { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat-ops { display: flex; gap: 4px; margin-top: auto; padding-top: 3px; }
+.seat-ops .pw-btn { padding: 1px 6px; font-size: 11px; }
+.pending-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pending-item {
+  display: flex; align-items: center; gap: 6px; font-size: 12.5px;
+  padding: 5px 10px; border: 1px dashed var(--border); border-radius: 6px; background: #FAFBFC;
+}
+.seat-btn {
+  padding: 2px 8px; font-size: 12px; border-radius: 6px; font-weight: 400;
+  border: 1px solid var(--border); background: #fff; color: var(--text);
+}
+.seat-btn:hover { border-color: var(--primary); color: var(--primary-dark); }
+.seat-btn.none { color: var(--text-sub); }
+.stu-table .op-cell { white-space: nowrap; }
+.stu-table .op-cell .pw-btn, .stu-table .op-cell .row-del { padding: 3px 8px; font-size: 12px; }
+
+/* ---- 座位拖放 ---- */
+.seat.draggable { cursor: grab; }
+.seat.dragging { opacity: .4; }
+.seat.drop-target {
+  border-color: var(--primary); background: #EFF6FF;
+  box-shadow: 0 0 0 2px rgba(37,99,235,.22);
+}
+.seat.drop-bad {
+  border-color: var(--danger); background: #FEF2F2;
+  box-shadow: 0 0 0 2px rgba(220,38,38,.18);
+}
+
+/* ---- 列表筛选与分页 ---- */
+.filter-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 12px; padding: 10px 12px; font-size: 13px;
+  background: #F9FAFB; border: 1px solid var(--border); border-radius: 8px;
+}
+.filter-bar label { color: var(--text-sub); }
+.filter-bar input[type="search"], .filter-bar select {
+  padding: 6px 10px; font-size: 13px; background: #fff;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.filter-bar input[type="search"] { width: 210px; }
+.filter-bar button {
+  padding: 6px 12px; font-size: 12.5px; border-radius: 6px; font-weight: 400;
+  background: #fff; border: 1px solid var(--border); color: var(--text);
+}
+.filter-bar button:hover { border-color: var(--primary); color: var(--primary-dark); }
+.filter-bar .sp { flex: 1; }
+.filter-tip { font-size: 12px; color: var(--text-sub); }
+
+.pager {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin-top: 10px; padding: 8px 12px; font-size: 12.5px;
+  background: #F9FAFB; border: 1px solid var(--border); border-radius: 8px;
+}
+.pager button {
+  padding: 4px 10px; font-size: 12.5px; border-radius: 6px; font-weight: 400;
+  background: #fff; border: 1px solid var(--border); color: var(--text);
+}
+.pager button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary-dark); }
+.pager button:disabled { opacity: .4; cursor: not-allowed; }
+.pager button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pager select {
+  padding: 4px 8px; font-size: 12.5px; background: #fff;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.pager .sp { flex: 1; }
+.pager .info { color: var(--text-sub); }
+.pager .pages { display: flex; gap: 4px; }
+
+/* ---- 学生机卡片内的子区块（原"远程电源管理"卡片合并进来）---- */
+.sub-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.sub-title { font-size: 14px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.sub-title .badge {
+  font-size: 12px; color: var(--primary); background: #EFF6FF;
+  padding: 2px 10px; border-radius: 999px; font-weight: 400;
+}
+.mac-details { margin-top: 12px; }
+.mac-details summary { cursor: pointer; font-size: 13px; color: var(--text-sub); padding: 6px 0; }
+.mac-details summary:hover { color: var(--primary); }
+.mac-details[open] summary { color: var(--text); font-weight: 500; }
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>网址管控管理</h1>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="ver">规则版本 <span id="ver">-</span></div>
+    <button class="hbtn" id="btnPass" type="button">管理密码</button>
+    <button class="hbtn" id="btnLogout" type="button" style="display:none;">退出登录</button>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>封禁规则列表 <span class="badge" id="count">0 条</span></h2>
+    <div class="body">
+      <textarea id="rules" spellcheck="false" placeholder="每行一条规则，例如：&#10;a.com&#10;*.b.com&#10;c.com/game"></textarea>
+      <div class="actions">
+        <button class="btn-primary" id="save">保存并下发</button>
+        <button class="btn-ghost" id="reload">放弃修改，重新加载</button>
+        <span id="dirty" style="color:var(--warn);font-size:13px;display:none;">● 有未保存的修改</span>
+      </div>
+      <div class="hint">
+        规则格式：<code>a.com</code> 精确匹配域名；
+        <code>*.a.com</code> 匹配 a.com 及其所有子域名；
+        <code>a.com/game</code> 匹配路径前缀（仅对 http 网站生效）。
+        保存后学生端<b style="color:var(--ok)">立即生效</b>（长轮询推送，断线时退回 30 秒轮询兜底）。
+      </div>
+    </div>
+  </section>
+  <div style="display:flex;flex-direction:column;gap:24px;">
+  <section class="card">
+    <h2>运行状态</h2>
+    <div class="body">
+      <div class="stat-row">
+        <div class="stat"><b id="ruleCount">0</b><span>规则总数</span></div>
+        <div class="stat"><b id="verBig">-</b><span>规则版本</span></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><b id="health">…</b><span>服务状态</span></div>
+        <div class="stat"><b id="onlineCount" style="font-size:20px;">0</b><span>学生机在线</span></div>
+      </div>
+      <div style="margin-top:16px;">
+        <label style="font-size:13px;color:var(--text-sub);display:block;margin-bottom:6px;">
+          服务端对外地址（学生端自动跟随，服务端迁移时在此填新地址）：
+        </label>
+        <div style="display:flex;gap:8px;">
+          <input id="serverURL" type="text" placeholder="http://10.230.39.247:8777"
+            style="flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;" />
+          <button class="btn-primary" id="saveURL" style="padding:9px 16px;">下发地址</button>
+        </div>
+      </div>
+      <div class="hint">
+        学生端使用方法：在学生机运行 <code>urlblock-client.exe -server http://本机IP:8777</code>，
+        客户端自动接管系统代理，开机自启后无需再配置。客户端离线时沿用最近一次规则继续拦截。
+      </div>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+        <div style="font-size:13px;color:var(--text-sub);margin-bottom:2px;">
+          管理密码 <b id="passState" style="color:var(--warn);">未设置</b>
+        </div>
+        <div class="pass-row">
+          <input id="passOld" type="password" placeholder="原密码（首次设置留空）" autocomplete="off" />
+          <input id="passNew" type="password" placeholder="新密码（至少 4 位）" autocomplete="new-password" />
+          <button class="btn-primary" id="passSave" style="padding:8px 16px;">保存</button>
+        </div>
+        <div class="pass-note">
+          设置后，管理页与所有下发接口都需输入密码（<b>学生端同步规则不受影响</b>，无需在客户端配置）。
+          忘记密码可在服务端目录执行 <code>urlblock-server.exe -pass 新密码</code> 重置。
+        </div>
+      </div>
+    </div>
+  </section>
+  </div>
+  <section class="card wide">
+    <h2>学生机管理 <span class="badge" id="stuCount">0 台</span></h2>
+    <div class="body">
+      <div class="group-bar">
+        <label for="groupFilter">机房分组</label>
+        <select id="groupFilter" title="按机房筛选学生机"><option value="">全部分组</option></select>
+        <input id="groupNew" type="text" placeholder="新分组名称" maxlength="24" />
+        <button id="groupAdd" type="button">新建</button>
+        <button id="groupRename" type="button">重命名当前</button>
+        <button id="groupDel" class="danger" type="button">删除当前</button>
+        <span class="sp"></span>
+        <select id="groupAssign" title="把勾选的学生机移入该分组"><option value="">（移出分组）</option></select>
+        <button id="groupAssignBtn" type="button">分配给已选</button>
+      </div>
+      <div class="layout-bar">
+        <button id="viewList" class="on" type="button" title="按表格逐台查看">列表视图</button>
+        <button id="viewGrid" type="button" title="按机房座位排布查看">机房布局</button>
+        <span class="sep"></span>
+        <label for="layoutRoom">机房布局</label>
+        <select id="layoutRoom" title="每个机房可单独设置布局参数（每行台数 / 排位行数）">
+          <option value="">默认（未单独设置的机房）</option>
+        </select>
+        <label for="layoutCols">每行台数</label>
+        <input id="layoutCols" type="number" min="1" max="64" value="12" title="每行放几台机器（例：12）" />
+        <label for="layoutRows">排位行数</label>
+        <input id="layoutRows" type="number" min="0" max="64" value="0" title="0 = 按人数自动推算" />
+        <button id="layoutSave" type="button" title="把上面的参数保存为该机房的布局">保存布局</button>
+        <span class="sep"></span>
+        <label for="layoutSort">排位依据</label>
+        <select id="layoutSort" title="自动排位时同一机房内部的排序依据">
+          <option value="ip">按 IP 地址</option>
+          <option value="seq">按登记顺序</option>
+          <option value="name">按机器名</option>
+        </select>
+        <button id="layoutAuto" type="button" title="把学生机依次排入网格">自动排位</button>
+        <button id="layoutClear" type="button" title="清除可见学生机的座位">清空座位</button>
+        <span class="sp"></span>
+        <span class="layout-tip" id="layoutTip"></span>
+      </div>
+      <div class="bulk-bar" id="bulkBar">
+        <span class="cnt">已选 <span id="selCount">0</span> 台</span>
+        <button data-mode="default">批量跟随全局</button>
+        <button data-mode="block_all">批量单独封禁</button>
+        <button data-mode="allow_all">批量单独放行</button>
+        <span class="sp"></span>
+        <button id="selDelete" class="danger" title="只删除服务端名册中的记录，不影响该机运行">删除已选记录</button>
+        <button id="selClear" class="danger">清空选择</button>
+      </div>
+      <div class="filter-bar">
+        <label for="filterKeyword">关键字</label>
+        <input id="filterKeyword" type="search" placeholder="机器名 / IP / 机器 ID" autocomplete="off" />
+        <label for="filterOnline">状态</label>
+        <select id="filterOnline">
+          <option value="">全部</option>
+          <option value="1">在线</option>
+          <option value="0">离线</option>
+        </select>
+        <label for="filterMode">模式</label>
+        <select id="filterMode">
+          <option value="">全部</option>
+          <option value="default">跟随全局</option>
+          <option value="block_all">单独封禁</option>
+          <option value="allow_all">单独放行</option>
+        </select>
+        <label for="filterSeat">座位</label>
+        <select id="filterSeat">
+          <option value="">全部</option>
+          <option value="1">已排位</option>
+          <option value="0">未排位</option>
+        </select>
+        <button id="filterReset" type="button">重置筛选</button>
+        <span class="sp"></span>
+        <span class="filter-tip" id="filterTip"></span>
+      </div>
+      <div id="viewListBox">
+        <table class="stu-table" id="stuTable">
+          <colgroup>
+            <col style="width:38px"><col><col style="width:118px"><col style="width:104px">
+            <col style="width:66px"><col style="width:104px"><col style="width:104px"><col style="width:72px">
+            <col style="width:88px"><col style="width:188px">
+          </colgroup>
+          <thead><tr>
+            <th class="sel-col"><input type="checkbox" class="chk" id="selAll" title="全选/取消全选（当前筛选结果的全部机器）" /></th>
+            <th class="sortable" data-sort="name">机器名<span class="sort-ico"></span></th>
+            <th class="sortable" data-sort="id">机器 ID<span class="sort-ico"></span></th>
+            <th class="sortable" data-sort="ip">IP<span class="sort-ico"></span></th>
+            <th class="sortable" data-sort="online">状态<span class="sort-ico"></span></th>
+            <th class="sortable" data-sort="mode">模式<span class="sort-ico"></span></th>
+            <th class="sortable" data-sort="group">分组<span class="sort-ico"></span></th>
+            <th class="sortable" data-sort="seat">座位<span class="sort-ico"></span></th>
+            <th class="sortable" data-sort="seen">最近在线<span class="sort-ico"></span></th>
+            <th>操作</th></tr></thead>
+          <tbody id="stuBody"><tr><td colspan="10" class="empty">暂无学生机连接，客户端启动后自动出现在此列表</td></tr></tbody>
+        </table>
+        <div class="pager" id="pager">
+          <span class="info" id="pagerInfo"></span>
+          <span class="sp"></span>
+          <label for="pageSize">每页</label>
+          <select id="pageSize">
+            <option value="20">20 条</option>
+            <option value="50">50 条</option>
+            <option value="100">100 条</option>
+            <option value="0">全部</option>
+          </select>
+          <button id="pageFirst" type="button">首页</button>
+          <button id="pagePrev" type="button">上一页</button>
+          <span class="pages" id="pageNums"></span>
+          <button id="pageNext" type="button">下一页</button>
+          <button id="pageLast" type="button">末页</button>
+        </div>
+      </div>
+      <div id="viewGridBox" style="display:none;">
+        <div id="layoutGrid"></div>
+        <div id="layoutPending"></div>
+      </div>
+      <div class="hint">
+        模式说明：<b>跟随全局</b>=使用上方规则列表；
+        <b>单独封禁</b>=该机全部网址禁止访问；<b>单独放行</b>=该机不受限。
+        勾选左侧复选框可<b>多选</b>学生机，用上方批量按钮一次性下发；单台也可直接在下拉框中修改。
+        点击表头可<b>按该列排序</b>（再次点击切换升/降序）。
+        <br>分组（机房）：新建后可把学生机批量分配进去；列表按<b>分组顺序 + 登记先后</b>固定排列，
+        刷新页面不会跳动。修改后<b style="color:var(--ok)">立即生效</b>。
+        <br><b>机房布局</b>：切到"机房布局"视图后，按"每行台数 × 排位行数"把学生机排成网格
+        （例：每行 12 台、排位 4 行 = 4×12 共 48 个座位）；每个机房可<b>单独设置</b>自己的布局参数
+        （在"机房布局"下拉框里选机房后改参数并点"保存布局"），各机房互不影响。
+        "自动排位"可选<b>按 IP 地址</b>（机房内常见 DHCP 连续分配，最贴近实际座位顺序）、按登记顺序或按机器名入座，
+        同一机房分组内从第 1 排第 1 座开始；也可直接把座位<b>拖动</b>到别的格子
+        （拖到空位=移动，拖到有人=交换位置，座位号按机房独立编号，不能跨机房拖动）；
+        点击列表里的"座位"按钮可单独指定某台机器的位置。
+        <br><b>列表筛选与分页</b>：上方"关键字/状态/模式/座位"可组合筛选（关键字匹配机器名、IP、机器 ID）；
+        列表按页显示，"全选"作用于<b>当前筛选结果的全部机器</b>（可跨页批量操作）。
+        <br><b>删除记录</b>：只清除服务端名册里的条目（用于清理测试机、报废机留下的僵尸记录），
+        <b>不会</b>停用或卸载该机的客户端；该机下次上线时会自动重新出现在列表中。
+      </div>
+
+      <!-- 远程电源管理：与学生机管理合并在同一张卡片内，操作对象为上方已勾选的学生机 -->
+      <div class="sub-block">
+        <div class="sub-title">远程电源管理 <span class="badge" id="powerSelCount">0 台</span></div>
+        <div class="power-bar">
+          <label for="powerDelay">断电延时</label>
+          <input id="powerDelay" type="number" min="0" max="600" value="5" title="下发后多少秒真正断电（0=立即）" /> 秒
+          <label title="强制关闭正在运行的应用与未保存的数据"><input type="checkbox" id="powerForce" class="chk" /> 强制关闭</label>
+          <label for="powerBcast">魔术包广播</label>
+          <input id="powerBcast" type="text" value="255.255.255.255" title="远程开机的魔术包广播地址" />
+          <span class="sp"></span>
+          <button class="btn-primary" id="powerWake" type="button">远程开机（已勾选）</button>
+          <button id="powerShutdown" type="button">远程关机（已勾选）</button>
+          <button id="powerReboot" type="button">远程重启（已勾选）</button>
+        </div>
+        <div class="power-bar">
+          <label for="powerRawMAC">手动 MAC</label>
+          <input id="powerRawMAC" type="text" placeholder="AA:BB:CC:DD:EE:FF" />
+          <button id="powerWakeRaw" type="button">唤醒该 MAC</button>
+          <span class="exec-tip">用于唤醒从未运行过客户端（名册里没有）的机器</span>
+        </div>
+        <div class="hint">
+          <b>远程开机</b>：服务端向局域网广播发送 Wake-on-LAN 魔术包，可唤醒<b>已关机</b>的学生机，
+          需要该机客户端至少上线过一次（用于上报网卡 MAC），也可在下方表格里手动填写 MAC。
+          <br><b>远程关机 / 重启</b>：由客户端调用系统 <code>shutdown.exe</code> 执行，
+          断电前会把执行结果回传（结果见下方「批量命令执行」的任务列表）；
+          <b>离线机器会被跳过</b>（不会在它下次开机时突然关机）。
+          <br>生效前提：学生机 BIOS 开启 Wake on LAN，Windows 网卡属性勾选"允许此设备唤醒计算机"与
+          "只允许幻数据包唤醒"，并关闭"快速启动"。
+          <br><b style="color:var(--danger);">安全提示：</b>本功能可直接关闭/重启学生机，
+          请务必先启用<b>管理密码</b>，否则同网段任何人都能操作。
+        </div>
+        <div id="powerResult" class="power-result"></div>
+        <details class="mac-details">
+          <summary>每台机器的网卡 MAC 与单机电源操作</summary>
+          <table class="stu-table" id="powerTable">
+            <colgroup>
+              <col><col style="width:130px"><col style="width:80px"><col style="width:190px"><col style="width:190px">
+            </colgroup>
+            <thead><tr>
+              <th>机器名</th><th>IP</th><th>状态</th><th>网卡 MAC（可手动填写）</th><th>单台操作</th>
+            </tr></thead>
+            <tbody id="powerBody"><tr><td colspan="5" class="empty">暂无学生机</td></tr></tbody>
+          </table>
+        </details>
+      </div>
+
+      <!-- 批量命令执行：与学生机管理合并在同一张卡片内，作用于同一批已勾选的学生机 -->
+      <div class="sub-block">
+        <div class="sub-title">批量命令执行 <span class="badge" id="execSelCount">0 台</span></div>
+        <div class="exec-bar">
+          <label for="execShell">命令解释器</label>
+          <select id="execShell" title="选择命令的解释器">
+            <option value="cmd">cmd 命令</option>
+            <option value="powershell">PowerShell</option>
+          </select>
+          <span class="sp"></span>
+          <span class="exec-tip">将在上方<b>已勾选</b>的机器上按顺序执行</span>
+        </div>
+        <textarea id="execCmds" class="exec-area" spellcheck="false"
+          placeholder="每行一条命令，按顺序逐条执行：&#10;ipconfig /all&#10;systeminfo&#10;tasklist /fi &quot;imagename eq chrome.exe&quot;"></textarea>
+        <div class="actions">
+          <button class="btn-primary" id="execSend">下发执行</button>
+          <button class="btn-ghost" id="execClear">清空执行记录</button>
+          <span id="execMsg" style="font-size:13px;color:var(--text-sub);"></span>
+        </div>
+        <div class="hint">
+          命令在<b>学生机上</b>执行，权限等同于运行 <code>urlblock-client.exe</code> 的账户；
+          单批最多 20 条、单条最长 1024 字符、单条最长执行 2 分钟，超时自动结束进程树。
+          执行结果自动回传并保留在下方列表（刷新页面不丢），任务与结果同时持久化到
+          <code>exec.json</code>。
+          <br><b style="color:var(--danger);">安全提示：</b>本功能等同于在学生机上远程执行任意命令，
+          请务必先启用<b>管理密码</b>，否则同网段任何人都能下发命令。
+        </div>
+        <div id="execTasks" class="exec-tasks"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<div class="login-mask" id="loginMask">
+  <form class="login-card" id="loginForm">
+    <h3>网址管控管理</h3>
+    <div class="sub">请输入管理密码后继续。学生端同步规则不受影响。</div>
+    <input id="loginPass" type="password" placeholder="管理密码" autocomplete="current-password" />
+    <div class="err" id="loginErr"></div>
+    <button class="btn-primary" id="loginBtn" style="width:100%;margin-top:14px;" type="submit">登录</button>
+  </form>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let serverVersion = 0;
+
+function toast(msg, ok) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (ok ? 'ok' : 'err');
+  setTimeout(() => t.className = 'toast', 2200);
+}
+
+// ---- 管理密码会话 ----
+// 学生端同步规则走公开的 /api/rules，管理页的所有下发接口需要带会话令牌。
+const TOKEN_KEY = 'urlblock_admin_token';
+let authed = false;
+
+function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+function setToken(t) {
+  t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
+}
+
+function showLogin(msg) {
+  authed = false;
+  $('loginErr').textContent = msg || '';
+  $('loginMask').classList.add('show');
+  $('loginPass').focus();
+  $('loginPass').select();
+  $('btnLogout').style.display = 'none';
+}
+
+function hideLogin() {
+  $('loginMask').classList.remove('show');
+  $('loginErr').textContent = '';
+  $('btnLogout').style.display = '';
+}
+
+// api 统一封装：自动附带会话令牌；401 时弹登录框。
+async function api(path, opts = {}) {
+  const headers = Object.assign({'Content-Type': 'application/json'}, opts.headers || {});
+  const t = getToken();
+  if (t) headers['X-Auth-Token'] = t;
+  const r = await fetch(path, Object.assign({}, opts, {headers}));
+  let d = null;
+  try { d = await r.json(); } catch {}
+  if (r.status === 401) {
+    setToken('');
+    showLogin('登录已失效，请重新输入密码');
+    throw new Error(d && d.error ? d.error : '请先登录');
+  }
+  if (!r.ok) throw new Error(d && d.error ? d.error : 'HTTP ' + r.status);
+  return d || {};
+}
+
+async function doLogin(pw) {
+  const d = await api('/api/auth/login', {method: 'POST', body: JSON.stringify({password: pw})});
+  setToken(d.token);
+  authed = true;
+  return d;
+}
+
+async function checkAuth() {
+  const d = await api('/api/auth/status');
+  const st = $('passState');
+  st.textContent = d.enabled ? '已启用' : '未设置';
+  st.style.color = d.enabled ? 'var(--ok)' : 'var(--warn)';
+  if (d.enabled && !d.authed) {
+    showLogin();
+    return false;
+  }
+  authed = true;
+  hideLogin();
+  return true;
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('loginPass').value;
+  $('loginErr').textContent = '';
+  try {
+    await doLogin(pw);
+    $('loginPass').value = '';
+    hideLogin();
+    toast('登录成功', true);
+    await refreshAll();
+  } catch (err) {
+    $('loginErr').textContent = err.message || '密码错误';
+  }
+});
+
+$('btnLogout').addEventListener('click', async () => {
+  try { await api('/api/auth/logout', {method: 'POST'}); } catch {}
+  setToken('');
+  showLogin('已退出登录');
+});
+
+// 设置 / 修改管理密码
+$('passSave').addEventListener('click', async () => {
+  const oldPw = $('passOld').value, newPw = $('passNew').value;
+  if (!newPw) return toast('请输入新密码', false);
+  try {
+    await api('/api/auth/password', {method: 'POST', body: JSON.stringify({old: oldPw, new: newPw})});
+    $('passOld').value = ''; $('passNew').value = '';
+    toast('管理密码已保存', true);
+    setToken('');           // 修改密码会作废所有会话，需重新登录
+    await checkAuth();
+  } catch (e) {
+    toast('保存失败：' + e.message, false);
+  }
+});
+
+$('btnPass').addEventListener('click', () => {
+  $('passNew').focus();
+  toast('在右侧"管理密码"处设置或修改', true);
+});
+
+async function load() {
+  try {
+    const d = await api('/api/rules');
+    serverVersion = d.version;
+    $('rules').value = (d.rules || []).join('\n');
+    $('ver').textContent = 'v' + d.version;
+    $('verBig').textContent = 'v' + d.version;
+    $('count').textContent = (d.rules || []).length + ' 条';
+    $('ruleCount').textContent = (d.rules || []).length;
+    markClean();
+  } catch (e) {
+    if (authed) toast('加载规则失败：' + e.message, false);
+  }
+}
+
+function markClean() { $('dirty').style.display = 'none'; }
+function markDirty() { $('dirty').style.display = 'inline'; }
+$('rules').addEventListener('input', markDirty);
+
+$('save').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/rules', {
+      method: 'POST',
+      body: JSON.stringify({rules: $('rules').value})
+    });
+    serverVersion = d.version;
+    toast('已保存并下发（v' + d.version + '），学生端立即生效', true);
+    await load();
+  } catch (e) {
+    toast('保存失败：' + e.message, false);
+  }
+});
+
+$('reload').addEventListener('click', load);
+
+// ---- 学生机管理（多选批量下发 + 机房分组 + 稳定排序）----
+const MODE_LABEL = {default: '跟随全局', block_all: '单独封禁', allow_all: '单独放行'};
+const MODE_ORDER = {default: 0, block_all: 1, allow_all: 2}; // 模式排序：跟随→封禁→放行
+let selected = new Set();   // 已勾选的学生机 ID
+let lastSig = '';           // 列表签名，数据未变则不重绘，避免打断勾选/操作
+let sortKey = 'seq', sortDir = 1; // 默认按登记先后（稳定不跳动）
+let lastList = [];          // 最近一次拉取到的原始数据（排序时复用）
+let groups = [];            // 分组顺序（与服务端一致）
+let groupFilter = '';       // 当前筛选的分组，空=全部
+let groupRank = new Map();  // 分组名 -> 排序权重，未分组最大（排最后）
+let viewMode = 'list';      // 视图：list 列表 / grid 机房布局
+let page = 1;               // 列表当前页码（1 起）
+let pageSize = 20;          // 每页条数；0 = 全部
+let filters = {keyword: '', online: '', mode: '', seat: ''}; // 列表筛选条件
+let defaultLayout = {cols: 12, rows: 0};   // 默认布局参数（未单独设置布局的机房用它）
+let roomLayouts = {};       // 机房（分组）-> {cols, rows}，各机房独立
+let dragId = '';            // 拖动中的学生机 ID
+
+function refreshGroupRank() {
+  groupRank = new Map();
+  groups.forEach((g, i) => groupRank.set(g, i));
+  groupRank.set('', groups.length);
+}
+
+function rankOf(g) { return groupRank.has(g) ? groupRank.get(g) : groups.length; }
+
+// 各列比较器：返回负/零/正
+const SORTERS = {
+  name: (a, b) => (a.name || '').localeCompare(b.name || '', 'zh-Hans-CN'),
+  id: (a, b) => a.id.localeCompare(b.id),
+  ip: (a, b) => (a.ip || '').localeCompare(b.ip || '', undefined, {numeric: true}),
+  online: (a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0),
+  mode: (a, b) => (MODE_ORDER[a.mode] ?? 9) - (MODE_ORDER[b.mode] ?? 9),
+  group: (a, b) => (rankOf(a.group) - rankOf(b.group)) || (a.group || '').localeCompare(b.group || ''),
+  seen: (a, b) => new Date(a.last_seen || 0) - new Date(b.last_seen || 0),
+  seq: (a, b) => (a.seq || 0) - (b.seq || 0),
+  // 座位：未排位（row=0）的排在最后
+  seat: (a, b) => ((a.row || 999) - (b.row || 999)) || ((a.col || 999) - (b.col || 999)),
+};
+
+function shortID(id) {
+  return id.length > 10 ? id.slice(0, 8) + '…' : id;
+}
+
+async function loadStudents() {
+  if (!authed) return;
+  try {
+    const d = await api('/api/students');
+    const list = d.students || [];
+    lastList = list;
+    setGroups(d.groups || []);
+    applyLayoutConfig(d.layout);
+    $('stuCount').textContent = list.length + ' 台';
+    $('onlineCount').textContent = list.filter(s => s.online).length;
+    // 剔除已不存在的选中项
+    const ids = new Set(list.map(s => s.id));
+    for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
+    const sig = JSON.stringify(list.map(s => [s.id, s.name, s.ip, s.mode, s.group, s.online, s.row, s.col, s.mac]));
+    if (sig !== lastSig || sig === '') {
+      lastSig = sig;
+      renderStudents(list);
+      renderLayout(list);
+    }
+    syncSelection();
+    renderPowerTable();
+    updateTimes(list);
+  } catch (e) { /* 列表拉取失败静默，下轮重试 */ }
+}
+
+// applyLayoutConfig 用服务端返回的布局参数刷新输入框（正在输入时不覆盖）。
+// cols/rows 是默认值，rooms 是各机房（分组）独立的布局参数。
+function applyLayoutConfig(cfg) {
+  if (!cfg) return;
+  defaultLayout = {cols: cfg.cols || DefaultLayoutCols, rows: cfg.rows || 0};
+  roomLayouts = cfg.rooms || {};
+  syncRoomInputs();
+  updateLayoutTip();
+}
+
+// DefaultLayoutCols 与服务端默认值保持一致。
+const DefaultLayoutCols = 12;
+
+// currentRoom 返回当前正在编辑布局的机房名（空串表示默认布局）。
+function currentRoom() {
+  const el = $('layoutRoom');
+  return el ? el.value : '';
+}
+
+// roomConfigOf 取某机房的布局参数（没有单独设置时用默认值）。
+function roomConfigOf(room) {
+  if (room && roomLayouts[room]) return roomLayouts[room];
+  return defaultLayout;
+}
+
+// syncRoomInputs 把当前选中机房的布局参数显示到输入框。
+function syncRoomInputs() {
+  const cfg = roomConfigOf(currentRoom());
+  if (document.activeElement !== $('layoutCols')) $('layoutCols').value = cfg.cols;
+  if (document.activeElement !== $('layoutRows')) $('layoutRows').value = cfg.rows;
+}
+
+// updateLayoutTip 提示当前布局参数。
+function updateLayoutTip() {
+  const cols = layoutCols();
+  const rows = layoutRows();
+  const room = currentRoom();
+  const who = room ? `机房「${room}」` : '默认布局';
+  $('layoutTip').textContent = rows > 0
+    ? `${who}：每行 ${cols} 台 × ${rows} 排（容量 ${cols * rows} 台）`
+    : `${who}：每行 ${cols} 台，排位行数按人数自动`;
+}
+
+// layoutCols / layoutRows 读取输入框中的布局参数（带合法性兜底）。
+function layoutCols() {
+  let v = parseInt($('layoutCols').value, 10);
+  if (isNaN(v) || v < 1) v = 12;
+  if (v > 64) v = 64;
+  return v;
+}
+function layoutRows() {
+  let v = parseInt($('layoutRows').value, 10);
+  if (isNaN(v) || v < 0) v = 0;
+  if (v > 64) v = 64;
+  return v;
+}
+
+// setGroups 同步服务端分组顺序，并刷新下拉框（保持当前选择）。
+function setGroups(list) {
+  const same = JSON.stringify(list) === JSON.stringify(groups);
+  groups = list;
+  refreshGroupRank();
+  if (same) return;
+  const fill = (el, withNone) => {
+    const cur = el.value;
+    el.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = withNone ? '（移出分组）' : '全部分组';
+    el.appendChild(opt0);
+    for (const g of groups) {
+      const o = document.createElement('option');
+      o.value = g;
+      o.textContent = g;
+      el.appendChild(o);
+    }
+    // 分组被删除后原选中值可能已失效
+    el.value = groups.includes(cur) ? cur : '';
+  };
+  fill($('groupFilter'), false);
+  fill($('groupAssign'), true);
+  groupFilter = $('groupFilter').value;
+  fillLayoutRooms();
+}
+
+// fillLayoutRooms 填充"机房布局"下拉框（各机房可单独设置布局参数）。
+function fillLayoutRooms() {
+  const el = $('layoutRoom');
+  if (!el) return;
+  const cur = el.value;
+  el.innerHTML = '';
+  const opt0 = document.createElement('option');
+  opt0.value = '';
+  opt0.textContent = '默认（未单独设置的机房）';
+  el.appendChild(opt0);
+  for (const g of groups) {
+    const o = document.createElement('option');
+    o.value = g;
+    o.textContent = g;
+    el.appendChild(o);
+  }
+  el.value = groups.includes(cur) ? cur : '';
+  syncRoomInputs();
+}
+
+// visibleStudents 按当前筛选条件返回可见列表。
+// 筛选维度：机房分组 / 关键字（机器名、IP、机器 ID）/ 在线状态 / 模式 / 是否排位。
+function visibleStudents(list) {
+  const kw = (filters.keyword || '').trim().toLowerCase();
+  return (list || []).filter(s => {
+    if (groupFilter && (s.group || '') !== groupFilter) return false;
+    if (filters.online === '1' && !s.online) return false;
+    if (filters.online === '0' && s.online) return false;
+    if (filters.mode && s.mode !== filters.mode) return false;
+    const seated = s.row > 0 && s.col > 0;
+    if (filters.seat === '1' && !seated) return false;
+    if (filters.seat === '0' && seated) return false;
+    if (kw) {
+      const hay = ((s.name || '') + ' ' + (s.ip || '') + ' ' + (s.id || '')).toLowerCase();
+      if (hay.indexOf(kw) < 0) return false;
+    }
+    return true;
+  });
+}
+
+// filterActive 判断是否有筛选条件生效。
+function filterActive() {
+  return !!(filters.keyword || filters.online || filters.mode || filters.seat || groupFilter);
+}
+
+// updateFilterTip 提示当前筛选命中数量。
+function updateFilterTip(total) {
+  const all = (lastList || []).length;
+  $('filterTip').textContent = filterActive()
+    ? `筛选出 ${total} 台 / 共 ${all} 台`
+    : `共 ${all} 台`;
+}
+
+// sortStudents 排序：分组顺序恒为最外层，组内按所选列排序，
+// 最后以注册序号 + 机器 ID 兜底，保证刷新后顺序绝对稳定。
+function sortStudents(list) {
+  const cmp = SORTERS[sortKey] || SORTERS.seq;
+  return list.slice().sort((a, b) =>
+    (rankOf(a.group) - rankOf(b.group)) ||
+    (cmp(a, b) * sortDir) ||
+    ((a.seq || 0) - (b.seq || 0)) ||
+    a.id.localeCompare(b.id));
+}
+
+// updateTimes 只刷新"多久之前"文本，避免为时间戳整体重建表格。
+function updateTimes(list) {
+  $('stuBody').querySelectorAll('td.ts-cell').forEach(td => {
+    const s = list.find(x => x.id === td.dataset.id);
+    if (s) td.textContent = timeAgo(s.last_seen);
+  });
+}
+
+// updateSortIcons 标记当前排序列与方向。
+function updateSortIcons() {
+  document.querySelectorAll('#stuTable th.sortable').forEach(th => {
+    const on = th.dataset.sort === sortKey;
+    th.classList.toggle('active', on);
+    th.querySelector('.sort-ico').textContent = on ? (sortDir === 1 ? '▲' : '▼') : '';
+  });
+}
+
+document.querySelectorAll('#stuTable th.sortable').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.sort;
+    if (sortKey === k) {
+      sortDir = -sortDir;            // 同列再点：切换升/降序
+    } else {
+      sortKey = k;
+      sortDir = (k === 'seen' || k === 'online') ? -1 : 1; // 时间/在线默认降序，其余升序
+    }
+    updateSortIcons();
+    renderStudents(lastList);
+    syncSelection();
+  });
+});
+
+function renderStudents(list) {
+  const body = $('stuBody');
+  const all = sortStudents(visibleStudents(list));
+  const total = all.length;
+  const pages = pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 1;
+  if (page > pages) page = pages;
+  if (page < 1) page = 1;
+  const rows = pageSize > 0 ? all.slice((page - 1) * pageSize, page * pageSize) : all;
+  updateFilterTip(total);
+  if (rows.length === 0) {
+    body.innerHTML = `<tr><td colspan="10" class="empty">${filterActive() ? '没有符合筛选条件的学生机' : '暂无学生机连接，客户端启动后自动出现在此列表'}</td></tr>`;
+    updateSortIcons();
+    renderPager(total, pages);
+    return;
+  }
+  body.innerHTML = rows.map(s => `
+    <tr data-id="${s.id}">
+      <td class="sel-col"><input type="checkbox" class="chk row-chk" data-id="${s.id}" ${s.online ? '' : 'title="该机当前离线，下发后上线即生效"'}/></td>
+      <td class="ellip" title="${esc(s.name || '')}">${esc(s.name || '-')}</td>
+      <td class="id-cell ellip" title="${s.id}">${shortID(s.id)}</td>
+      <td>${s.ip || '-'}</td>
+      <td><span class="dot ${s.online ? 'on' : 'off'}"></span>${s.online ? '在线' : '离线'}</td>
+      <td>
+        <select class="mode-sel" data-id="${s.id}">
+          <option value="default" ${s.mode === 'default' ? 'selected' : ''}>跟随全局</option>
+          <option value="block_all" ${s.mode === 'block_all' ? 'selected' : ''}>单独封禁</option>
+          <option value="allow_all" ${s.mode === 'allow_all' ? 'selected' : ''}>单独放行</option>
+        </select>
+      </td>
+      <td><span class="gname ${s.group ? '' : 'none'}" title="${esc(s.group || '未分组')}">${esc(s.group || '未分组')}</span></td>
+      <td><button class="seat-btn ${s.row ? '' : 'none'}" data-id="${s.id}" title="点击设置座位（行,列）">${s.row ? s.row + '-' + s.col : '未排位'}</button></td>
+      <td class="ts-cell" data-id="${s.id}" style="color:var(--text-sub);font-size:12px;">${timeAgo(s.last_seen)}</td>
+      <td class="op-cell">
+        <button class="pw-btn" data-act="wake" data-id="${s.id}" title="远程开机（发 Wake-on-LAN 魔术包）">开机</button>
+        <button class="pw-btn" data-act="shutdown" data-id="${s.id}" title="远程关机">关机</button>
+        <button class="pw-btn" data-act="reboot" data-id="${s.id}" title="远程重启">重启</button>
+        <button class="row-del danger" data-id="${s.id}" title="删除该机的服务端记录">删除</button>
+      </td>
+    </tr>`).join('');
+  updateSortIcons();
+
+  body.querySelectorAll('.row-chk').forEach(chk => {
+    chk.addEventListener('change', () => {
+      chk.checked ? selected.add(chk.dataset.id) : selected.delete(chk.dataset.id);
+      syncSelection();
+    });
+  });
+  body.querySelectorAll('.mode-sel').forEach(sel => {
+    sel.addEventListener('change', async () => {
+      try {
+        const d2 = await setMode([sel.dataset.id], sel.value);
+        toast('已下发：' + d2.updated + ' 台 → ' + MODE_LABEL[sel.value], true);
+      } catch (e) {
+        toast('设置失败：' + e.message, false);
+        lastSig = ''; // 回到服务端真实值
+        loadStudents();
+      }
+    });
+  });
+  body.querySelectorAll('.seat-btn').forEach(btn => {
+    btn.addEventListener('click', () => editSeat(btn.dataset.id));
+  });
+  body.querySelectorAll('.pw-btn').forEach(btn => {
+    btn.addEventListener('click', () => runPowerAction(btn.dataset.act, [btn.dataset.id]));
+  });
+  body.querySelectorAll('.row-del').forEach(btn => {
+    btn.addEventListener('click', () => deleteStudents([btn.dataset.id]));
+  });
+  renderPager(total, pages);
+}
+
+// renderPager 渲染分页条（页码、每页条数、上下页）。
+function renderPager(total, pages) {
+  $('pagerInfo').textContent = total
+    ? `共 ${total} 台 · 第 ${page}/${pages} 页`
+    : '没有符合条件的学生机';
+  $('pageFirst').disabled = page <= 1;
+  $('pagePrev').disabled = page <= 1;
+  $('pageNext').disabled = page >= pages;
+  $('pageLast').disabled = page >= pages;
+  // 页码按钮（最多显示 7 个）
+  let start = Math.max(1, page - 3);
+  let end = Math.min(pages, start + 6);
+  start = Math.max(1, end - 6);
+  let html = '';
+  for (let i = start; i <= end; i++) {
+    html += `<button type="button" data-page="${i}" class="${i === page ? 'on' : ''}">${i}</button>`;
+  }
+  $('pageNums').innerHTML = html;
+}
+
+// gotoPage 跳到指定页并重绘列表。
+function gotoPage(p) {
+  page = Math.max(1, p);
+  renderStudents(lastList);
+  syncSelection();
+}
+
+// ---- 机房布局（座位）视图 ----
+
+// renderLayout 按"每行台数 × 排位行数"渲染机房座位网格。
+// 座位在分组内唯一：同一机房各自从第 1 排第 1 座开始排；
+// 每个机房使用自己的布局参数（roomLayouts），互不影响。
+function renderLayout(list) {
+  const box = $('layoutGrid');
+  const rows = sortStudents(visibleStudents(list || lastList || []));
+  if (!rows.length) {
+    box.innerHTML = '<div class="exec-empty">暂无学生机</div>';
+    $('layoutPending').innerHTML = '';
+    return;
+  }
+  // 按分组归拢，保持分组顺序
+  const roomList = [];
+  const byGroup = new Map();
+  rows.forEach(s => {
+    const g = s.group || '';
+    if (!byGroup.has(g)) {
+      byGroup.set(g, []);
+      roomList.push(g);
+    }
+    byGroup.get(g).push(s);
+  });
+  let html = '';
+  let pending = [];
+  roomList.forEach(g => {
+    const arr = byGroup.get(g);
+    const cfg = roomConfigOf(g);
+    const cols = cfg.cols || DefaultLayoutCols;
+    const cfgRows = cfg.rows || 0;
+    const seated = arr.filter(s => s.row > 0 && s.col > 0);
+    const unseated = arr.filter(s => !(s.row > 0 && s.col > 0));
+    pending = pending.concat(unseated);
+    const need = Math.ceil(arr.length / cols);
+    const totalRows = Math.max(cfgRows, need, seated.length ? Math.ceil(seated.length / cols) : 0, 1);
+    const seatMap = new Map();
+    seated.forEach(s => seatMap.set(s.row + '-' + s.col, s));
+    html += `<div class="layout-group" data-group="${esc(g)}">
+      <div class="layout-group-title">${esc(g || '未分组')}
+        <span>${arr.length} 台 · 已排位 ${seated.length} 台 · ${cols} 列 × ${totalRows} 排</span>
+      </div>
+      <div class="layout-scroll"><div class="seat-grid" style="grid-template-columns:repeat(${cols},minmax(92px,1fr));">`;
+    for (let r = 1; r <= totalRows; r++) {
+      for (let c = 1; c <= cols; c++) {
+        const s = seatMap.get(r + '-' + c);
+        html += s ? seatHTML(s, r, c, g) : `<div class="seat empty" data-row="${r}" data-col="${c}" data-group="${esc(g)}"><span>${r}-${c}</span></div>`;
+      }
+    }
+    html += '</div></div></div>';
+  });
+  box.innerHTML = html;
+  // 未排位机器单独列出，方便勾选后批量排位
+  $('layoutPending').innerHTML = pending.length
+    ? `<div class="layout-group-title">待排位 <span>${pending.length} 台未安排座位</span></div>
+       <div class="pending-list">${pending.map(s => `
+         <div class="pending-item">
+           <input type="checkbox" class="chk seat-chk" data-id="${s.id}" ${selected.has(s.id) ? 'checked' : ''} />
+           <span title="${esc(s.name || '')}">${esc(s.name || shortID(s.id))}</span>
+           <span class="seat-meta">${esc(s.ip || '-')}</span>
+         </div>`).join('')}</div>`
+    : '';
+}
+
+// seatHTML 渲染单个座位格子（可拖动）。
+function seatHTML(s, r, c, group) {
+  const on = selected.has(s.id);
+  const tip = `${s.name || shortID(s.id)}｜${s.ip || '-'}｜${MODE_LABEL[s.mode] || s.mode}｜MAC ${s.mac || '无'}`;
+  return `<div class="seat draggable ${on ? 'sel' : ''}" data-id="${s.id}" data-row="${r}" data-col="${c}" data-group="${esc(group || '')}" draggable="true" title="拖动可调整座位">
+    <div class="seat-top">
+      <input type="checkbox" class="chk seat-chk" data-id="${s.id}" ${on ? 'checked' : ''} draggable="false" />
+      <span class="seat-no">${r}-${c}</span>
+      <span class="dot ${s.online ? 'on' : 'off'}" title="${s.online ? '在线' : '离线'}"></span>
+    </div>
+    <div class="seat-name" title="${esc(tip)}">${esc(s.name || shortID(s.id))}</div>
+    <div class="seat-ops">
+      <button class="pw-btn" data-act="wake" data-id="${s.id}" title="远程开机">开机</button>
+      <button class="pw-btn" data-act="shutdown" data-id="${s.id}" title="远程关机">关机</button>
+    </div>
+  </div>`;
+}
+
+// setView 切换列表视图 / 机房布局视图。
+function setView(mode) {
+  viewMode = mode;
+  $('viewListBox').style.display = mode === 'list' ? '' : 'none';
+  $('viewGridBox').style.display = mode === 'grid' ? '' : 'none';
+  $('viewList').classList.toggle('on', mode === 'list');
+  $('viewGrid').classList.toggle('on', mode === 'grid');
+  if (mode === 'grid') renderLayout(lastList);
+  else renderStudents(lastList);
+  syncSelection();
+}
+
+// layoutOp 调用座位管理接口。
+async function layoutOp(payload) {
+  const d = await api('/api/students/layout', {method: 'POST', body: JSON.stringify(payload)});
+  lastSig = '';
+  await loadStudents();
+  return d;
+}
+
+// editSeat 手动指定某台机器的座位（行,列）；留空表示清除。
+async function editSeat(id) {
+  const s = (lastList || []).find(x => x.id === id);
+  if (!s) return;
+  const cur = s.row ? `${s.row},${s.col}` : '';
+  const v = prompt(`设置「${s.name || shortID(id)}」的座位\n格式“行,列”（如 3,5；4 排 12 列时列最大为 12）\n留空表示清除座位`, cur);
+  if (v === null) return;
+  const t = v.trim();
+  if (!t) {
+    try {
+      await layoutOp({action: 'set', ids: [id], row: 0, col: 0});
+      toast('已清除该机座位', true);
+    } catch (e) {
+      toast('清除座位失败：' + e.message, false);
+    }
+    return;
+  }
+  const m = t.match(/^(\d+)\s*[,，\-—x×\s]\s*(\d+)$/);
+  if (!m) return toast('座位格式无效，请按“行,列”输入（如 3,5）', false);
+  const row = parseInt(m[1], 10), col = parseInt(m[2], 10);
+  if (row < 1 || col < 1 || row > 64 || col > 64) return toast('座位超出范围（1~64）', false);
+  try {
+    await layoutOp({action: 'set', ids: [id], row, col});
+    toast('已设置座位：' + row + '-' + col, true);
+  } catch (e) {
+    toast('设置座位失败：' + e.message, false);
+  }
+}
+
+// editSeatOf 网格格子点击时也支持改座位。
+async function editSeatOf(id) {
+  await editSeat(id);
+}
+
+
+// deleteStudents 删除学生机记录（只清服务端名册，不影响该机客户端运行）。
+async function deleteStudents(ids) {
+  if (!ids || ids.length === 0) return;
+  const names = ids.map(id => {
+    const s = lastList.find(x => x.id === id);
+    return s ? (s.name || shortID(id)) : shortID(id);
+  });
+  const msg = names.length === 1
+    ? `确定删除「${names[0]}」的服务端记录？\n（只清除名册条目，该机客户端不受影响；它下次上线会自动重新出现。）`
+    : `确定删除选中的 ${names.length} 台学生机记录？\n（只清除名册条目，这些机器的客户端不受影响；它们下次上线会自动重新出现。）`;
+  if (!confirm(msg)) return;
+  try {
+    const d = await api('/api/students/delete', {method: 'POST', body: JSON.stringify({ids})});
+    toast('已删除 ' + d.deleted + ' 条学生机记录', true);
+    ids.forEach(id => selected.delete(id));
+    lastSig = '';
+    await loadStudents();
+    syncSelection();
+  } catch (e) {
+    toast('删除失败：' + e.message, false);
+  }
+}
+
+// esc 转义 HTML，防止机器名中的特殊字符破坏表格结构。
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
+// syncSelection 把 selected 状态同步到界面（勾选框、整行高亮、批量条、全选框、布局格子）。
+function syncSelection() {
+  const rows = $('stuBody').querySelectorAll('tr[data-id]');
+  let total = 0, checked = 0;
+  rows.forEach(tr => {
+    const chk = tr.querySelector('.row-chk');
+    if (!chk) return;
+    total++;
+    const on = selected.has(tr.dataset.id);
+    if (on) checked++;
+    chk.checked = on;
+    tr.classList.toggle('sel-row', on);
+  });
+  // 布局视图：格子勾选框与高亮同步
+  $('layoutGrid').querySelectorAll('.seat[data-id]').forEach(cell => {
+    const on = selected.has(cell.dataset.id);
+    const chk = cell.querySelector('.seat-chk');
+    if (chk) chk.checked = on;
+    cell.classList.toggle('sel', on);
+  });
+  $('layoutPending').querySelectorAll('.seat-chk').forEach(chk => {
+    chk.checked = selected.has(chk.dataset.id);
+  });
+  const all = $('selAll');
+  all.checked = total > 0 && checked === total;
+  all.indeterminate = checked > 0 && checked < total;
+  // 已选数量跨页统计（分页后仍可对已勾选的机器批量操作）
+  $('selCount').textContent = selected.size;
+  $('execSelCount').textContent = selected.size + ' 台';
+  $('powerSelCount').textContent = selected.size + ' 台';
+  $('bulkBar').classList.toggle('show', selected.size > 0);
+}
+
+// selAll 全选/取消全选：作用于"当前筛选结果"的全部机器（可跨页）。
+$('selAll').addEventListener('change', () => {
+  const on = $('selAll').checked;
+  const ids = sortStudents(visibleStudents(lastList)).map(s => s.id);
+  ids.forEach(id => on ? selected.add(id) : selected.delete(id));
+  syncSelection();
+});
+
+$('selClear').addEventListener('click', () => {
+  selected.clear();
+  syncSelection();
+});
+
+$('selDelete').addEventListener('click', () => {
+  deleteStudents([...selected]);
+});
+
+document.querySelectorAll('#bulkBar button[data-mode]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    btn.disabled = true;
+    try {
+      const d = await setMode(ids, btn.dataset.mode);
+      toast('已下发：' + d.updated + ' 台 → ' + MODE_LABEL[btn.dataset.mode], true);
+      selected.clear();
+      syncSelection();
+    } catch (e) {
+      toast('批量设置失败：' + e.message, false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+});
+
+// setMode 调用批量接口，ids 为一台或多台学生机 ID。
+async function setMode(ids, mode) {
+  const d = await api('/api/students/mode', {
+    method: 'POST',
+    body: JSON.stringify({ids, mode})
+  });
+  lastSig = ''; // 强制下轮刷新显示最新模式
+  return d;
+}
+
+// ---- 机房分组操作 ----
+async function groupOp(op, name, newName) {
+  const d = await api('/api/groups', {
+    method: 'POST',
+    body: JSON.stringify({op, name, new_name: newName || ''})
+  });
+  lastSig = '';
+  if (d.groups) setGroups(d.groups);
+  return d;
+}
+
+$('groupAdd').addEventListener('click', async () => {
+  const name = $('groupNew').value.trim();
+  if (!name) return toast('请输入分组名称', false);
+  try {
+    await groupOp('create', name);
+    $('groupNew').value = '';
+    $('groupFilter').value = name;
+    groupFilter = name;
+    renderStudents(lastList);
+    syncSelection();
+    toast('已新建分组「' + name + '」', true);
+  } catch (e) {
+    toast('新建失败：' + e.message, false);
+  }
+});
+
+$('groupRename').addEventListener('click', async () => {
+  const from = $('groupFilter').value;
+  if (!from) return toast('请先在上方选择要重命名的分组', false);
+  const to = $('groupNew').value.trim();
+  if (!to) return toast('请在输入框中填写新名称', false);
+  try {
+    await groupOp('rename', from, to);
+    $('groupNew').value = '';
+    $('groupFilter').value = to;
+    groupFilter = to;
+    renderStudents(lastList);
+    syncSelection();
+    toast('分组已重命名为「' + to + '」', true);
+  } catch (e) {
+    toast('重命名失败：' + e.message, false);
+  }
+});
+
+$('groupDel').addEventListener('click', async () => {
+  const name = $('groupFilter').value;
+  if (!name) return toast('请先在上方选择要删除的分组', false);
+  if (!confirm('删除分组「' + name + '」？该组学生机将回到"未分组"，不会丢失。')) return;
+  try {
+    await groupOp('delete', name);
+    groupFilter = '';
+    renderStudents(lastList);
+    syncSelection();
+    toast('分组已删除', true);
+  } catch (e) {
+    toast('删除失败：' + e.message, false);
+  }
+});
+
+$('groupFilter').addEventListener('change', () => {
+  groupFilter = $('groupFilter').value;
+  page = 1;
+  renderStudents(lastList);
+  syncSelection();
+});
+
+// ---- 列表筛选（关键字 / 在线状态 / 模式 / 座位）----
+function applyFilters() {
+  filters.keyword = $('filterKeyword').value;
+  filters.online = $('filterOnline').value;
+  filters.mode = $('filterMode').value;
+  filters.seat = $('filterSeat').value;
+  page = 1;
+  renderStudents(lastList);
+  syncSelection();
+}
+
+$('filterKeyword').addEventListener('input', applyFilters);
+$('filterOnline').addEventListener('change', applyFilters);
+$('filterMode').addEventListener('change', applyFilters);
+$('filterSeat').addEventListener('change', applyFilters);
+
+$('filterReset').addEventListener('click', () => {
+  $('filterKeyword').value = '';
+  $('filterOnline').value = '';
+  $('filterMode').value = '';
+  $('filterSeat').value = '';
+  groupFilter = '';
+  $('groupFilter').value = '';
+  applyFilters();
+  toast('已重置筛选条件', true);
+});
+
+// ---- 列表分页 ----
+$('pageSize').addEventListener('change', () => {
+  pageSize = parseInt($('pageSize').value, 10) || 0;
+  page = 1;
+  renderStudents(lastList);
+  syncSelection();
+});
+
+$('pageNums').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-page]');
+  if (!btn) return;
+  gotoPage(parseInt(btn.dataset.page, 10));
+});
+
+$('pageFirst').addEventListener('click', () => gotoPage(1));
+$('pagePrev').addEventListener('click', () => gotoPage(page - 1));
+$('pageNext').addEventListener('click', () => gotoPage(page + 1));
+$('pageLast').addEventListener('click', () => gotoPage(1e9));
+
+$('groupAssignBtn').addEventListener('click', async () => {
+  const ids = [...selected];
+  if (ids.length === 0) return toast('请先勾选学生机', false);
+  const g = $('groupAssign').value;
+  try {
+    const d = await api('/api/students/group', {
+      method: 'POST',
+      body: JSON.stringify({ids, group: g})
+    });
+    if (d.groups) setGroups(d.groups);
+    lastSig = '';
+    selected.clear();
+    await loadStudents();
+    toast('已把 ' + d.updated + ' 台学生机' + (g ? '移入「' + g + '」' : '移出分组'), true);
+  } catch (e) {
+    toast('分组分配失败：' + e.message, false);
+  }
+});
+
+// ---- 机房布局操作 ----
+$('viewList').addEventListener('click', () => setView('list'));
+$('viewGrid').addEventListener('click', () => setView('grid'));
+
+// saveLayoutConfig 保存布局参数（每行台数、排位行数）。
+// 保存目标是"机房布局"下拉框选中的机房；选"默认"则保存为所有未单独设置机房的默认布局。
+async function saveLayoutConfig() {
+  const room = currentRoom();
+  try {
+    const d = await api('/api/students/layout', {
+      method: 'POST',
+      body: JSON.stringify({action: 'config', group: room, cols: layoutCols(), rows: layoutRows()})
+    });
+    $('layoutCols').value = d.cols;
+    $('layoutRows').value = d.rows;
+    if (room) roomLayouts[room] = {cols: d.cols, rows: d.rows};
+    else defaultLayout = {cols: d.cols, rows: d.rows};
+    updateLayoutTip();
+    renderLayout(lastList);
+    toast(room
+      ? `已保存机房「${room}」的布局：每行 ${d.cols} 台${d.rows ? ' × ' + d.rows + ' 排' : ''}`
+      : `已保存默认布局：每行 ${d.cols} 台${d.rows ? ' × ' + d.rows + ' 排' : ''}`, true);
+  } catch (e) {
+    toast('保存布局参数失败：' + e.message, false);
+  }
+}
+
+$('layoutCols').addEventListener('change', saveLayoutConfig);
+$('layoutRows').addEventListener('change', saveLayoutConfig);
+$('layoutSave').addEventListener('click', saveLayoutConfig);
+
+// 切换机房：载入该机房自己的布局参数（不同机房布局互不相同）。
+$('layoutRoom').addEventListener('change', () => {
+  syncRoomInputs();
+  updateLayoutTip();
+  renderLayout(lastList);
+});
+
+// layoutTargets 返回自动排位/清空座位的作用对象：
+// 选了具体机房 → 该机房的全部机器；选"默认"→ 当前筛选可见的机器。
+function layoutTargets() {
+  const room = currentRoom();
+  const all = lastList || [];
+  if (room) return all.filter(s => (s.group || '') === room);
+  return visibleStudents(all);
+}
+
+$('layoutAuto').addEventListener('click', async () => {
+  const ids = layoutTargets().map(s => s.id);
+  if (!ids.length) return toast('当前没有可排位的学生机', false);
+  const cols = layoutCols(), rows = layoutRows();
+  const sort = $('layoutSort').value;
+  const sortWord = sort === 'ip' ? '按 IP 地址' : (sort === 'name' ? '按机器名' : '按登记顺序');
+  const room = currentRoom();
+  const cap = rows > 0 ? rows * cols : 0;
+  const tip = rows > 0 ? `每行 ${cols} 台 × ${rows} 排（容量 ${cap} 台）` : `每行 ${cols} 台（行数按人数自动）`;
+  if (cap && ids.length > cap) {
+    if (!confirm(`当前 ${ids.length} 台，按${tip}只能放下 ${cap} 台，多出的 ${ids.length - cap} 台将不排位。继续？`)) return;
+  } else if (!confirm(`按${tip}、${sortWord}排列当前 ${ids.length} 台学生机？\n（${room ? '机房「' + room + '」内' : ''}从第 1 排第 1 座开始）`)) return;
+  try {
+    const d = await layoutOp({action: 'auto', ids, cols, rows, sort});
+    toast('已排位 ' + d.placed + ' 台' + (d.unplaced ? '，' + d.unplaced + ' 台超出容量未排位' : '') + '（' + sortWord + '）', true);
+  } catch (e) {
+    toast('自动排位失败：' + e.message, false);
+  }
+});
+
+$('layoutClear').addEventListener('click', async () => {
+  const ids = layoutTargets().filter(s => s.row > 0).map(s => s.id);
+  if (!ids.length) return toast('当前没有已排位的学生机', false);
+  if (!confirm(`清除当前 ${ids.length} 台学生机的座位？`)) return;
+  try {
+    const d = await layoutOp({action: 'clear', ids});
+    toast('已清除 ' + d.updated + ' 台的座位', true);
+  } catch (e) {
+    toast('清空座位失败：' + e.message, false);
+  }
+});
+
+// 布局视图内的交互：勾选、单机电源操作、点击格子切换选中。
+$('viewGridBox').addEventListener('change', e => {
+  const chk = e.target.closest('.seat-chk');
+  if (!chk) return;
+  chk.checked ? selected.add(chk.dataset.id) : selected.delete(chk.dataset.id);
+  syncSelection();
+});
+
+// ---- 座位拖放：把某台机器拖到别的格子（空位=移动，有人=交换）----
+function dragSrc() {
+  if (!dragId) return null;
+  return (lastList || []).find(s => s.id === dragId) || null;
+}
+
+// markDrop 标记当前可放置的格子（同机房=蓝框，跨机房=红框）。
+function markDrop(cell) {
+  clearDropHints();
+  const src = dragSrc();
+  if (!src) return;
+  const same = (src.group || '') === (cell.dataset.group || '');
+  cell.classList.add(same ? 'drop-target' : 'drop-bad');
+}
+
+function clearDropHints() {
+  $('layoutGrid').querySelectorAll('.drop-target, .drop-bad').forEach(el => {
+    el.classList.remove('drop-target', 'drop-bad');
+  });
+}
+
+$('layoutGrid').addEventListener('dragstart', e => {
+  const cell = e.target.closest('.seat[data-id]');
+  if (!cell) return;
+  dragId = cell.dataset.id;
+  cell.classList.add('dragging');
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', dragId); } catch (err) { /* 忽略 */ }
+  }
+});
+
+$('layoutGrid').addEventListener('dragend', e => {
+  const cell = e.target.closest('.seat');
+  if (cell) cell.classList.remove('dragging');
+  clearDropHints();
+  dragId = '';
+});
+
+$('layoutGrid').addEventListener('dragover', e => {
+  const cell = e.target.closest('.seat');
+  if (!cell || !dragId) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+  markDrop(cell);
+});
+
+$('layoutGrid').addEventListener('dragleave', e => {
+  const cell = e.target.closest('.seat');
+  if (cell) cell.classList.remove('drop-target', 'drop-bad');
+});
+
+$('layoutGrid').addEventListener('drop', async e => {
+  const cell = e.target.closest('.seat');
+  if (!cell || !dragId) return;
+  e.preventDefault();
+  const id = dragId;
+  dragId = '';
+  clearDropHints();
+  const row = parseInt(cell.dataset.row, 10);
+  const col = parseInt(cell.dataset.col, 10);
+  if (!row || !col) return;
+  const src = (lastList || []).find(s => s.id === id);
+  if (src && (src.group || '') !== (cell.dataset.group || '')) {
+    return toast('只能在同一机房内拖动座位（座位号按机房独立编号）', false);
+  }
+  await moveSeat(id, row, col);
+});
+
+// moveSeat 调用服务端把机器移动到指定座位。
+async function moveSeat(id, row, col) {
+  try {
+    await layoutOp({action: 'move', id, row, col});
+    const s = (lastList || []).find(x => x.id === id);
+    toast(`已把「${s ? (s.name || shortID(id)) : id}」移到 ${row}-${col}`, true);
+  } catch (e) {
+    toast('移动座位失败：' + e.message, false);
+  }
+}
+
+$('viewGridBox').addEventListener('click', e => {
+  const btn = e.target.closest('button.pw-btn');
+  if (btn) {
+    runPowerAction(btn.dataset.act, [btn.dataset.id]);
+    return;
+  }
+  const cell = e.target.closest('.seat[data-id]');
+  if (cell && !e.target.closest('input,button')) {
+    const id = cell.dataset.id;
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    syncSelection();
+  }
+});
+
+// runPowerAction 执行单台/多台电源操作（列表与布局视图共用）。
+async function runPowerAction(act, ids) {
+  const word = act === 'wake' ? '远程开机' : (act === 'reboot' ? '远程重启' : '远程关机');
+  try {
+    if (act === 'wake') await doWake(ids);
+    else if (act === 'reboot') await doPowerAction(ids, 'reboot');
+    else await doPowerAction(ids, 'shutdown');
+  } catch (e) {
+    toast(word + '失败：' + e.message, false);
+  }
+}
+
+function timeAgo(iso) {
+  if (!iso) return '-';
+  const t = new Date(iso).getTime();
+  if (!t || isNaN(t) || t < 946684800000) return '-'; // 无有效时间戳（如从未上线）
+  const sec = Math.floor((Date.now() - t) / 1000);
+  if (sec < 60) return sec + ' 秒前';
+  if (sec < 3600) return Math.floor(sec / 60) + ' 分钟前';
+  if (sec < 86400) return Math.floor(sec / 3600) + ' 小时前';
+  return Math.floor(sec / 86400) + ' 天前';
+}
+
+// ---- 服务端地址下发 ----
+async function loadServerURL() {
+  if (!authed) return;
+  try {
+    const d = await api('/api/students');
+    if (d.server_url) $('serverURL').value = d.server_url;
+  } catch {}
+}
+
+$('saveURL').addEventListener('click', async () => {
+  try {
+    await api('/api/students/server-url', {
+      method: 'POST',
+      body: JSON.stringify({server_url: $('serverURL').value})
+    });
+    toast('服务端地址已下发，学生端将自动跟随', true);
+  } catch (e) {
+    toast('下发失败：' + e.message, false);
+  }
+});
+
+async function checkHealth() {
+  try {
+    const r = await fetch('/api/health');
+    $('health').textContent = '正常';
+    $('health').style.color = 'var(--ok)';
+  } catch {
+    $('health').textContent = '异常';
+    $('health').style.color = 'var(--danger)';
+  }
+}
+
+// refreshAll 登录成功后拉取全部数据。
+async function refreshAll() {
+  await load();
+  await loadStudents();
+  await loadServerURL();
+  await loadExecTasks();
+}
+
+// ---- 批量命令执行 ----
+let execTasks = [];
+
+async function loadExecTasks() {
+  if (!authed) return;
+  try {
+    const d = await api('/api/exec/tasks');
+    execTasks = d.tasks || [];
+    renderExecTasks();
+  } catch (e) { /* 拉取失败静默，下轮重试 */ }
+}
+
+// execStateLabel 把命令/目标状态翻译成中文。
+function execStateLabel(s) {
+  if (s === 'done') return '已完成';
+  if (s === 'running') return '执行中';
+  if (s === 'unknown') return '无响应';
+  return '等待中';
+}
+
+// shellLabel 把任务解释器翻译成中文（电源动作不是解释器，单独标注）。
+function shellLabel(shell) {
+  if (shell === 'powershell') return 'PowerShell';
+  if (shell === 'power') return '电源操作';
+  return 'cmd';
+}
+
+function renderExecTasks() {
+  const box = $('execTasks');
+  if (!execTasks.length) {
+    box.innerHTML = '<div class="exec-empty">暂无执行记录</div>';
+    return;
+  }
+  box.innerHTML = execTasks.map(t => {
+    let done = 0, total = 0;
+    t.targets.forEach(tg => tg.commands.forEach(c => { total++; if (c.state === 'done') done++; }));
+    return `
+    <div class="exec-task">
+      <div class="head">
+        <span class="t">${shellLabel(t.shell)}</span>
+        <span class="exec-badge ${t.state === 'done' ? 'done' : 'run'}">${t.state === 'done' ? '全部完成' : '执行中'}</span>
+        <span>${esc(t.created)}</span>
+        <span>${t.targets.length} 台 · ${done}/${total} 条</span>
+        <span class="sp"></span>
+        <span style="color:var(--text-sub);font-size:12px;">来源 ${esc(t.by || '-')}</span>
+      </div>
+      ${t.targets.map(tg => `
+        <div class="exec-target">
+          <div class="thead">
+            <b>${esc(tg.name || tg.client_id)}</b>
+            <span class="exec-badge ${tg.state === 'done' ? 'done' : 'run'}">${execStateLabel(tg.state)}</span>
+          </div>
+          ${tg.commands.map(c => `
+            <div class="exec-cmd">
+              <div class="ct">${esc(c.text)}</div>
+              <div class="meta">${execStateLabel(c.state)}${c.state === 'done' ? ` · 退出码 ${c.exit_code} · 耗时 ${c.duration_ms} ms` : ''}${c.time ? ' · ' + esc(c.time) : ''}</div>
+              ${c.error ? `<div class="meta" style="color:var(--danger);">${esc(c.error)}</div>` : ''}
+              ${c.output ? `<div class="exec-out">${esc(c.output)}</div>` : ''}
+            </div>`).join('')}
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+$('execSend').addEventListener('click', async () => {
+  const ids = [...selected];
+  if (ids.length === 0) return toast('请先在学生机列表勾选目标机器', false);
+  const cmds = $('execCmds').value;
+  if (!cmds.trim()) return toast('请输入要执行的命令', false);
+  if (!confirm(`确定在 ${ids.length} 台学生机上执行这些命令？`)) return;
+  $('execSend').disabled = true;
+  try {
+    const d = await api('/api/exec/dispatch', {
+      method: 'POST',
+      body: JSON.stringify({ids, shell: $('execShell').value, commands: cmds})
+    });
+    toast('已下发 ' + d.commands + ' 条命令到 ' + d.targets + ' 台机器', true);
+    await loadExecTasks();
+  } catch (e) {
+    toast('下发失败：' + e.message, false);
+  } finally {
+    $('execSend').disabled = false;
+  }
+});
+
+$('execClear').addEventListener('click', async () => {
+  if (!confirm('清空全部命令执行记录？')) return;
+  try {
+    await api('/api/exec/clear', {method: 'POST'});
+    await loadExecTasks();
+    toast('已清空执行记录', true);
+  } catch (e) {
+    toast('清空失败：' + e.message, false);
+  }
+});
+
+// ---- 远程电源管理（远程开机 / 远程关机 / 远程重启）----
+const macEdits = {};   // 机器 ID -> 教师手动填写的 MAC（空串表示清空）
+let powerSig = '';     // 电源表格签名，数据未变则不重绘，避免打断正在输入的 MAC
+
+// renderPowerTable 渲染电源管理表格（列出全部学生机，含可编辑的 MAC）。
+function renderPowerTable() {
+  const list = lastList || [];
+  const sig = JSON.stringify(list.map(s => [s.id, s.mac || '', s.online]));
+  if (sig === powerSig) return;
+  powerSig = sig;
+  const body = $('powerBody');
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="5" class="empty">暂无学生机</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(s => {
+    const mac = macEdits[s.id] !== undefined ? macEdits[s.id] : (s.mac || '');
+    return `
+    <tr data-id="${s.id}">
+      <td class="ellip" title="${esc(s.name || '')}">${esc(s.name || '-')}</td>
+      <td>${s.ip || '-'}</td>
+      <td><span class="dot ${s.online ? 'on' : 'off'}"></span>${s.online ? '在线' : '离线'}</td>
+      <td><input class="mac-in" data-id="${s.id}" value="${esc(mac)}" placeholder="AA:BB:CC:DD:EE:FF" /></td>
+      <td>
+        <button class="pw-btn" data-act="save" data-id="${s.id}">保存MAC</button>
+        <button class="pw-btn" data-act="wake" data-id="${s.id}">开机</button>
+        <button class="pw-btn danger" data-act="shutdown" data-id="${s.id}">关机</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// collectMacs 收集表格里填写的 MAC（按机器 ID），空值不提交。
+function collectMacs() {
+  const out = {};
+  $('powerBody').querySelectorAll('.mac-in').forEach(inp => {
+    const v = inp.value.trim();
+    if (v) out[inp.dataset.id] = v;
+  });
+  return out;
+}
+
+// renderPowerResults 展示本次电源操作的结果。
+function renderPowerResults(results) {
+  const box = $('powerResult');
+  if (!results || !results.length) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = results.map(r => `
+    <div class="power-item ${r.ok ? 'ok' : 'err'}">
+      <span class="nm">${esc(r.name || r.id || '手动指定')}</span>
+      ${r.mac ? `<span class="mac">${esc(r.mac)}</span>` : ''}
+      <span class="msg">${esc(r.msg || '')}</span>
+    </div>`).join('');
+}
+
+// doWake 远程开机：向目标机器发送 Wake-on-LAN 魔术包。
+// rawMAC 不为空时，额外唤醒一台不在名册中的机器。
+async function doWake(ids, rawMAC) {
+  const d = await api('/api/power/wake', {
+    method: 'POST',
+    body: JSON.stringify({
+      ids,
+      macs: collectMacs(),
+      mac: rawMAC || '',
+      broadcast: $('powerBcast').value.trim()
+    })
+  });
+  renderPowerResults(d.results || []);
+  toast('魔术包已发送 ' + d.sent + '/' + d.total + ' 台', d.sent > 0);
+  lastSig = '';
+  loadStudents();
+}
+
+// doPowerAction 远程关机/重启：把电源动作下发给目标机器。
+async function doPowerAction(ids, kind) {
+  const word = kind === 'reboot' ? '重启' : '关机';
+  let delay = parseInt($('powerDelay').value, 10);
+  if (isNaN(delay) || delay < 0) delay = 0;
+  if (delay > 600) delay = 600;
+  const force = $('powerForce').checked;
+  if (!confirm(`确定对 ${ids.length} 台学生机执行远程${word}？`)) return;
+  const d = await api('/api/power/action', {
+    method: 'POST',
+    body: JSON.stringify({ids, kind, delay, force})
+  });
+  const skip = d.skipped ? '，跳过离线 ' + d.skipped + ' 台' : '';
+  toast('已下发远程' + word + '：' + d.targets + ' 台（' + delay + ' 秒后执行）' + skip, true);
+  loadExecTasks();
+}
+
+$('powerWake').addEventListener('click', async () => {
+  const ids = [...selected];
+  if (ids.length === 0) return toast('请先在学生机列表勾选目标机器', false);
+  try {
+    await doWake(ids);
+  } catch (e) {
+    toast('远程开机失败：' + e.message, false);
+  }
+});
+
+$('powerShutdown').addEventListener('click', async () => {
+  const ids = [...selected];
+  if (ids.length === 0) return toast('请先在学生机列表勾选目标机器', false);
+  try {
+    await doPowerAction(ids, 'shutdown');
+  } catch (e) {
+    toast('远程关机失败：' + e.message, false);
+  }
+});
+
+$('powerReboot').addEventListener('click', async () => {
+  const ids = [...selected];
+  if (ids.length === 0) return toast('请先在学生机列表勾选目标机器', false);
+  try {
+    await doPowerAction(ids, 'reboot');
+  } catch (e) {
+    toast('远程重启失败：' + e.message, false);
+  }
+});
+
+$('powerWakeRaw').addEventListener('click', async () => {
+  const mac = $('powerRawMAC').value.trim();
+  if (!mac) return toast('请填写要唤醒的 MAC 地址', false);
+  try {
+    await doWake([], mac);
+  } catch (e) {
+    toast('远程开机失败：' + e.message, false);
+  }
+});
+
+// 表格内交互：编辑 MAC / 单台保存 / 单台开机 / 单台关机
+$('powerBody').addEventListener('input', e => {
+  const inp = e.target.closest('.mac-in');
+  if (inp) macEdits[inp.dataset.id] = inp.value;
+});
+
+$('powerBody').addEventListener('click', async e => {
+  const btn = e.target.closest('button.pw-btn');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+  if (act === 'save') {
+    const inp = $('powerBody').querySelector('.mac-in[data-id="' + id + '"]');
+    const mac = inp ? inp.value.trim() : '';
+    try {
+      await api('/api/students/mac', {method: 'POST', body: JSON.stringify({id, mac})});
+      toast(mac ? '已保存 MAC：' + mac : '已清除手动 MAC（改用客户端上报值）', true);
+      lastSig = '';
+      await loadStudents();
+    } catch (err) {
+      toast('保存失败：' + err.message, false);
+    }
+    return;
+  }
+  if (act === 'wake') {
+    try {
+      await doWake([id]);
+    } catch (err) {
+      toast('远程开机失败：' + err.message, false);
+    }
+    return;
+  }
+  if (act === 'shutdown') {
+    try {
+      await doPowerAction([id], 'shutdown');
+    } catch (err) {
+      toast('远程关机失败：' + err.message, false);
+    }
+  }
+});
+
+checkHealth();
+setInterval(checkHealth, 10000);
+setInterval(loadStudents, 5000);
+setInterval(loadExecTasks, 5000);
+(async () => {
+  try {
+    if (await checkAuth()) await refreshAll();
+    // 支持用 #grid 直接打开机房布局视图（便于收藏/分享给其他教师）
+    if (location.hash === '#grid') setView('grid');
+  } catch (e) {
+    showLogin(e.message || '无法连接服务端');
+  }
+})();
+</script>
+</body>
+</html>
