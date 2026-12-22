@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -100,10 +101,17 @@ func (e *Executor) runOne(c execCommand) {
 	var out string
 	var code int
 	var errMsg string
-	if c.Kind == "shutdown" || c.Kind == "reboot" {
+	switch c.Kind {
+	case "shutdown", "reboot":
 		// 电源动作：不执行命令文本，改调系统 shutdown.exe
 		out, code, errMsg = runPowerAction(c.Kind, c.Delay, c.Force)
-	} else {
+	case "kill_process":
+		// 进程管控：结束指定进程名的全部实例（逗号分隔）
+		out, code, errMsg = killProcessesByName(splitComma(c.Text))
+	case "close_url":
+		// 关闭网址窗口：关闭正在显示该网址的 Chrome / Edge 窗口
+		out, code, errMsg = closeURLWindows(c.Text)
+	default:
 		out, code, errMsg = runShellCommand(c.Shell, c.Text, execTimeout)
 	}
 	dur := time.Since(start).Milliseconds()
@@ -148,6 +156,18 @@ func (e *Executor) report(rep execReport) error {
 		time.Sleep(time.Duration(i+1) * time.Second)
 	}
 	return lastErr
+}
+
+// splitComma 把逗号分隔的文本拆成去空白的片段。
+func splitComma(s string) []string {
+	parts := strings.Split(s, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // errNoServerURL 表示尚未拿到服务端地址。

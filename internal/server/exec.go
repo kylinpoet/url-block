@@ -26,7 +26,17 @@ const (
 	ExecShellPowerShell = "powershell"
 	// ExecShellPower 是"电源动作"任务的标识（关机/重启），不是命令行解释器。
 	ExecShellPower = "power"
+	// ExecShellProcess 是"进程管控"任务（批量结束进程）。
+	ExecShellProcess = "process"
+	// ExecShellURL 是"关闭网址窗口"任务。
+	ExecShellURL = "url"
 )
+
+// execActionTarget 是一次性动作任务里单个目标的动作文本（不同机器可不同）。
+type execActionTarget struct {
+	ClientID string
+	Text     string
+}
 
 // 电源动作类型（ExecCommand.Kind）。
 const (
@@ -210,6 +220,49 @@ func (r *ExecRegistry) DispatchPower(ids []string, kind string, delay int, force
 	return task
 }
 
+// DispatchAction 下发一次性动作任务（结束进程 / 关闭网址窗口）。
+// 每个目标可携带不同的动作文本（如每台机器要结束的进程名列表）；
+// 与电源动作一样标记 NoRetry：动作只执行一次，超时无结果记为 unknown，不反复下发。
+func (r *ExecRegistry) DispatchAction(shell, kind, label string, targets []execActionTarget, by string, nameOf func(string) string) *ExecTask {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.retryStaleLocked()
+
+	task := &ExecTask{
+		ID:      randomExecID(),
+		Created: time.Now().Format(time.RFC3339),
+		Shell:   shell,
+		By:      by,
+		Texts:   []string{label},
+		State:   "running",
+	}
+	for _, t := range targets {
+		name := ""
+		if nameOf != nil {
+			name = nameOf(t.ClientID)
+		}
+		target := &ExecTarget{ClientID: t.ClientID, Name: name, State: "pending"}
+		cmd := &ExecCommand{
+			ID:       randomExecID(),
+			TaskID:   task.ID,
+			Shell:    shell,
+			Text:     t.Text,
+			Index:    0,
+			State:    "pending",
+			ClientID: t.ClientID,
+			Kind:     kind,
+			NoRetry:  true,
+		}
+		target.Commands = append(target.Commands, cmd)
+		r.byCmd[cmd.ID] = &execEntry{task: task, target: target, cmd: cmd}
+		task.Targets = append(task.Targets, target)
+	}
+	r.tasks = append([]*ExecTask{task}, r.tasks...)
+	r.trimLocked()
+	r.saveLocked()
+	return task
+}
+
 // powerLabel 生成电源动作的显示文本（管理页展示用）。
 func powerLabel(kind string, delay int, force bool) string {
 	name := "远程关机"
@@ -338,7 +391,7 @@ func (r *ExecRegistry) retryStaleLocked() {
 				if c.State == "running" && !c.dispatched.IsZero() && now.Sub(c.dispatched) > execStaleAfter {
 					if c.NoRetry {
 						c.State = "unknown"
-						c.Error = "未收到结果（目标机可能已断电关机）"
+						c.Error = "未收到结果（目标机可能已离线或已关闭）"
 					} else {
 						c.State = "pending"
 					}
@@ -495,7 +548,7 @@ func (r *ExecRegistry) load() {
 				if c.State == "running" {
 					if c.NoRetry {
 						c.State = "unknown"
-						c.Error = "未收到结果（目标机可能已断电关机）"
+						c.Error = "未收到结果（目标机可能已离线或已关闭）"
 					} else {
 						c.State = "pending"
 					}

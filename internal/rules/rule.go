@@ -1,25 +1,43 @@
-// Package rules 实现封禁网址规则的定义、通配符匹配与持久化存储。
+// Package rules 实现网址名单规则的定义、通配符/关键字匹配、白名单模式与持久化存储。
 package rules
 
 import (
 	"strings"
 )
 
-// Rule 是一条封禁规则，Pattern 支持三种形式：
+// Rule 是一条网址名单规则，Pattern 支持四种形式：
 //   - "a.com"        精确匹配域名
 //   - "*.a.com"      匹配 a.com 及其任意层级子域名
 //   - "a.com/game"   匹配域名 + 路径前缀（对 HTTPS 仅域名部分生效）
-// host 与 path 是归一化后的匹配条件。
-// host 为空表示任意主机；pathPrefix 非空表示要求路径前缀匹配。
+//   - "kw:关键字"    关键字匹配：host+path 包含该关键字即命中（如 kw:bilibili）
+//
+// host 与 path 是归一化后的匹配条件；keyword 非空表示关键字规则。
 type Rule struct {
 	Pattern    string `json:"pattern"`
 	wildcard   bool   // 是否为 *. 开头的通配规则
 	host       string // 归一化后的小写 host
 	pathPrefix string // 归一化后的小写路径前缀（可为空）
+	keyword    string // 关键字（小写，关键字规则时非空）
+	isKeyword  bool   // 是否为 kw: 关键字规则
 }
 
 // NewRule 根据规则文本构造 Rule，内部做归一化（去空白、小写）。
 func NewRule(pattern string) Rule {
+	trimmed := strings.TrimSpace(pattern)
+	// 关键字规则：kw:关键字（大小写不敏感的前缀），必须在端口归一化之前识别，
+	// 否则 "kw:123" 会被误当成 "host:port" 去掉 :123。
+	if len(trimmed) >= 3 && strings.EqualFold(trimmed[:3], "kw:") {
+		kw := cleanKeyword(trimmed[3:])
+		if kw == "" {
+			return Rule{Pattern: trimmed} // 空关键字：不匹配任何内容
+		}
+		return Rule{
+			Pattern:   "kw:" + kw,
+			keyword:   kw,
+			isKeyword: true,
+		}
+	}
+
 	p := normalizePattern(pattern)
 	r := Rule{Pattern: p}
 
@@ -39,8 +57,28 @@ func NewRule(pattern string) Rule {
 	return r
 }
 
+// cleanKeyword 归一化关键字（小写、去首尾空白、压缩连续空白）。
+func cleanKeyword(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// IsKeyword 返回该规则是否为关键字规则。
+func (r Rule) IsKeyword() bool { return r.isKeyword }
+
+// Keyword 返回关键字内容（非关键字规则返回空串）。
+func (r Rule) Keyword() string { return r.keyword }
+
 // Match 判断给定 host（不带端口、已小写）与 path 是否命中本规则。
 func (r Rule) Match(host, path string) bool {
+	if r.isKeyword {
+		if r.keyword == "" {
+			return false
+		}
+		// 关键字对「域名 + 路径」整串做包含匹配，不区分大小写。
+		target := strings.ToLower(host) + strings.ToLower(path)
+		return strings.Contains(target, r.keyword)
+	}
 	if r.host == "" {
 		return false // 空规则不匹配
 	}

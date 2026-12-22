@@ -17,6 +17,9 @@ import (
 var _ = rules.Rule{} // 保持包引用
 
 // Proxy 是本地拦截代理。
+// 说明：代理只负责拦截/转发，不再把经过代理的请求当作"访问网址"上报——
+// 系统代理会收到各类软件（含浏览器后台进程、系统更新等）的后台请求，
+// 这些不是学生打开的页面；网页访问监控只由浏览器窗口地址栏扫描采集。
 type Proxy struct {
 	store *rules.Store // 客户端本地规则表（由轮询器热更新）
 	mode  atomic.Value // string：default / block_all / allow_all
@@ -39,7 +42,8 @@ func (p *Proxy) SetMode(m string) {
 	}
 }
 
-// blocked 判断 host+path 是否应被拦截（考虑模式覆盖）。
+// blocked 判断 host+path 是否应被拦截（考虑模式覆盖与名单模式）。
+// block_all 全禁；allow_all 全放行；default 按全局名单（黑名单 / 白名单模式）。
 func (p *Proxy) blocked(host, path string) bool {
 	switch p.mode.Load().(string) {
 	case modeBlockAll:
@@ -47,7 +51,7 @@ func (p *Proxy) blocked(host, path string) bool {
 	case modeAllowAll:
 		return false
 	}
-	return p.store.MatchAny(host, path)
+	return p.store.Blocked(host, path)
 }
 
 // ListenAndServe 在 addr（如 127.0.0.1:8080）启动代理服务（阻塞）。
@@ -151,7 +155,6 @@ func (p *Proxy) handleHTTP(w http.ResponseWriter, r *http.Request) {
 // 隧道建立后仅做字节转发（无法也无需查看加密内容）。
 func (p *Proxy) handleConnect(w http.ResponseWriter, r *http.Request) {
 	host := normalizeHostPort(r.Host) // CONNECT 的 Host 即目标 "域名:443"
-
 	if p.checkBlocked(host, "/") {
 		log.Printf("[拦截] HTTPS %s 来自 %s", host, r.RemoteAddr)
 		// 劫持连接返回拦截提示页（浏览器地址栏仍显示原网址）

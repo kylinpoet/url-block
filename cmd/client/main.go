@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"url-block/internal/rules"
+	"url-block/internal/version"
 )
 
 const (
@@ -67,6 +68,7 @@ func main() {
 		runWorker(serverAddr, proxyAddr)
 		return
 	}
+	cleanupOldExe(exe)
 
 	cmd := startWorker(exe, serverAddr, proxyAddr)
 	if cmd == nil {
@@ -105,11 +107,16 @@ func startWorker(exe, serverAddr, proxyAddr string) *exec.Cmd {
 }
 
 // watch 看门狗循环：子进程退出即重新拉起。
+// 若工作进程因自动升级退出（存在 upgrade.pending 标记），先完成客户端文件替换再拉起新版本。
 func watch(cmd *exec.Cmd, exe, serverAddr, proxyAddr string) {
 	log.Printf("[客户端] 已拉起工作进程（PID %d），本进程转为看门狗监控", cmd.Process.Pid)
 	for {
 		err := cmd.Wait()
-		log.Printf("[客户端] 工作进程退出（%v），%v 后自动重启", err, guardInterval)
+		if applyPendingUpdate(exe) {
+			log.Printf("[客户端] 自动升级完成，看门狗即将拉起新版本")
+		} else {
+			log.Printf("[客户端] 工作进程退出（%v），%v 后自动重启", err, guardInterval)
+		}
 		time.Sleep(guardInterval)
 		next := startWorker(exe, serverAddr, proxyAddr)
 		if next == nil {
@@ -136,11 +143,17 @@ func runWorker(serverAddr, proxyAddr string) {
 		log.Printf("[客户端] 未发现同目录 server.url，使用内置默认服务端地址 %s", serverAddr)
 	}
 	id := machineID()
-	log.Printf("[客户端] 启动：代理 %s，服务端 %s，机器 %s，机器ID %s", proxyAddr, serverAddr, machineName(), id[:8]+"...")
+	log.Printf("[客户端] 启动（版本 %s）：代理 %s，服务端 %s，机器 %s，机器ID %s", version.Version, proxyAddr, serverAddr, machineName(), id[:8]+"...")
 	if macs := machineMACs(); len(macs) > 0 {
 		log.Printf("[客户端] 本机网卡 MAC：%s", strings.Join(macs, ", "))
 	} else {
 		log.Printf("[客户端] 未取到可用网卡 MAC（远程开机将不可用）")
+	}
+	status := NewClientStatus(serverAddr, id)
+	if status.Elevated() {
+		log.Printf("[客户端] 权限级别：管理员（远程控制可操作 regedit 等管理员窗口；UAC 安全桌面除外）")
+	} else {
+		log.Printf("[客户端] 权限级别：普通用户（远程控制无法操作 regedit / UAC 等管理员窗口；需管理员权限请见 README）")
 	}
 
 	// 自动把系统代理指向本地拦截代理，学生机无需手动配置
@@ -155,10 +168,25 @@ func runWorker(serverAddr, proxyAddr string) {
 		log.Fatalf("[客户端] 初始化规则存储失败: %v", err)
 	}
 
+	tracker := NewVisitTracker(serverAddr, id)
+	blacklist := newProcBlacklist()
+	procMon := NewProcessMonitor(serverAddr, id, blacklist)
+	screenMon := NewScreenMonitor(serverAddr, id)
+	screenMon.SetStatus(status)
+	restrictMgr := NewRestrictionManager()
+	inputClient := NewInputClient(serverAddr, id)
+	inputClient.SetStatus(status)
 	proxy := NewProxy(store)
 	executor := NewExecutor(serverAddr, id)
+	go status.Run()                // 异常状态上报（输入被拦截 / 抓屏失败 / 权限级别）
 	go executor.Run()
-	poller := NewPoller(serverAddr, store, pollInterval, id, proxy, executor)
+	go tracker.Run()               // 访问网址上报
+	go runBrowserScanLoop(tracker) // Chrome / Edge 地址栏网址采集
+	go procMon.Run()               // 进程快照上报 + 进程黑名单查杀
+	go screenMon.Run()             // 远程桌面图像抓屏上传（仅被监测时）
+	go restrictMgr.Run()           // 机房常用封禁策略（注册表 / 防火墙）
+	go inputClient.Run()           // 远程桌面控制输入（鼠标 / 键盘注入）
+	poller := NewPoller(serverAddr, store, pollInterval, id, proxy, executor, tracker, procMon, blacklist, screenMon, restrictMgr, inputClient, status)
 	go poller.Run()
 
 	// 端口重试：刚结束的旧实例可能还没完全释放监听端口

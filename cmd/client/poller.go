@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"url-block/internal/rules"
+	"url-block/internal/version"
 )
 
 // 客户端管控模式（与服务端对应）。
@@ -43,8 +44,15 @@ const (
 type Poller struct {
 	serverURL atomic.Value // string，服务端地址，可被下发的 server_url 热更新
 	store     *rules.Store
-	proxy     *Proxy        // 代理实例，用于切换管控模式
-	exec      *Executor     // 命令执行器（可为 nil，仅同步规则）
+	proxy     *Proxy              // 代理实例，用于切换管控模式
+	exec      *Executor           // 命令执行器（可为 nil，仅同步规则）
+	tracker   *VisitTracker       // 访问网址记录器（可为 nil）
+	procMon   *ProcessMonitor     // 进程监控器（可为 nil）
+	blacklist *procBlacklist      // 进程黑名单（可为 nil）
+	screen    *ScreenMonitor      // 远程桌面图像监测（可为 nil）
+	restrict  *RestrictionManager // 机房常用封禁策略（可为 nil）
+	input     *InputClient        // 远程桌面控制输入（可为 nil）
+	status    *ClientStatus       // 异常状态上报器（可为 nil）
 	client    *http.Client
 	interval  time.Duration // 短轮询兜底间隔
 	clientID  string        // 本机机器 ID
@@ -53,11 +61,18 @@ type Poller struct {
 }
 
 // NewPoller 创建轮询器。serverURL 可被服务端下发的 server_url 覆盖。
-func NewPoller(serverURL string, store *rules.Store, interval time.Duration, clientID string, proxy *Proxy, exec *Executor) *Poller {
+func NewPoller(serverURL string, store *rules.Store, interval time.Duration, clientID string, proxy *Proxy, exec *Executor, tracker *VisitTracker, procMon *ProcessMonitor, bl *procBlacklist, screen *ScreenMonitor, restrict *RestrictionManager, input *InputClient, status *ClientStatus) *Poller {
 	p := &Poller{
 		store:     store,
 		proxy:     proxy,
 		exec:      exec,
+		tracker:   tracker,
+		procMon:   procMon,
+		blacklist: bl,
+		screen:    screen,
+		restrict:  restrict,
+		input:     input,
+		status:    status,
 		client:    &http.Client{Transport: newTransport()},
 		interval:  interval,
 		clientID:  clientID,
@@ -153,7 +168,8 @@ func (p *Poller) pollOnce(wait bool) (bool, error) {
 	// mac 上报网卡 MAC（服务端据此发送 Wake-on-LAN 魔术包实现远程开机）
 	u := p.ServerURL() + "/api/rules?version=" + itoa64(localVer) +
 		"&id=" + url.QueryEscape(p.clientID) +
-		"&name=" + url.QueryEscape(p.machineNm)
+		"&name=" + url.QueryEscape(p.machineNm) +
+		"&cv=" + url.QueryEscape(version.Version)
 	if len(p.macs) > 0 {
 		u += "&mac=" + url.QueryEscape(strings.Join(p.macs, ","))
 	}
@@ -190,11 +206,22 @@ func (p *Poller) pollOnce(wait bool) (bool, error) {
 	}
 
 	var payload struct {
-		Version   int64         `json:"version"`
-		Rules     []string      `json:"rules"`
-		Mode      string        `json:"mode"`
-		ServerURL string        `json:"server_url"`
-		Commands  []execCommand `json:"commands"`
+		Version           int64         `json:"version"`
+		Rules             []string      `json:"rules"`
+		RuleMode          string        `json:"rule_mode"`
+		Mode              string        `json:"mode"`
+		ServerURL         string        `json:"server_url"`
+		Commands          []execCommand `json:"commands"`
+		ProcessBlacklist  []string      `json:"process_blacklist"`
+		ProcessMode       string        `json:"process_mode"`
+		ProcessSystem     []string      `json:"process_system_list"`
+		ClientLatest      *clientLatest `json:"client_latest"`
+		ScreenWatch       bool          `json:"screen_watch"`
+		ScreenInterval    int           `json:"screen_interval"`
+		ScreenRealtime    bool          `json:"screen_realtime"`
+		ScreenQuality     string        `json:"screen_quality"`
+		Restrictions      []string      `json:"restrictions"`
+		URLIgnoreKeywords []string      `json:"url_ignore_keywords"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		return false, err
@@ -210,6 +237,46 @@ func (p *Poller) pollOnce(wait bool) (bool, error) {
 		if p.exec != nil {
 			p.exec.SetServerURL(payload.ServerURL)
 		}
+		if p.tracker != nil {
+			p.tracker.SetServerURL(payload.ServerURL)
+		}
+		if p.procMon != nil {
+			p.procMon.SetServerURL(payload.ServerURL)
+		}
+		if p.screen != nil {
+			p.screen.SetServerURL(payload.ServerURL)
+		}
+		if p.input != nil {
+			p.input.SetServerURL(payload.ServerURL)
+		}
+		if p.status != nil {
+			p.status.SetServerURL(payload.ServerURL)
+		}
+	}
+
+	// 不监控网址关键字：随载荷热更新，命中关键字的页面网址不记录/立即清除
+	if p.tracker != nil {
+		p.tracker.SetIgnoreKeywords(payload.URLIgnoreKeywords)
+	}
+
+	// 进程名单（黑名单 / 白名单 + 系统进程列表）：随载荷热更新，客户端 2 秒内生效
+	if p.blacklist != nil {
+		p.blacklist.Set(payload.ProcessBlacklist, payload.ProcessMode, payload.ProcessSystem)
+	}
+
+	// 客户端自动升级：服务端版本较新时下载并热替换
+	if payload.ClientLatest != nil {
+		checkForUpgrade(payload.ClientLatest, p.ServerURL())
+	}
+
+	// 远程桌面图像监测：管理页正在查看本机时开始抓屏，离开后自动停止
+	if p.screen != nil {
+		p.screen.SetWatch(payload.ScreenWatch, payload.ScreenInterval, payload.ScreenRealtime, payload.ScreenQuality)
+	}
+
+	// 机房常用封禁：注册表 / 防火墙策略随载荷热更新
+	if p.restrict != nil && payload.Restrictions != nil {
+		p.restrict.Set(payload.Restrictions)
 	}
 
 	// 教师下发的远程命令：交给执行器串行执行，不阻塞轮询
@@ -233,9 +300,9 @@ func (p *Poller) pollOnce(wait bool) (bool, error) {
 	for _, line := range payload.Rules {
 		newRules = append(newRules, rules.NewRule(line))
 	}
-	p.store.Replace(newRules, payload.Version)
+	p.store.Replace(newRules, payload.RuleMode, payload.Version)
 	if payload.Version != localVer {
-		log.Printf("[客户端] 规则已更新至 v%d，共 %d 条，模式 %s", payload.Version, len(newRules), payload.Mode)
+		log.Printf("[客户端] 规则已更新至 v%d，共 %d 条，名单模式 %s，管控模式 %s", payload.Version, len(newRules), payload.RuleMode, payload.Mode)
 	}
 	// 长轮询收到响应后立即重新发起，继续等待下一次变更（保持实时性）
 	return wait, nil

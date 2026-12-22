@@ -13,6 +13,17 @@ import (
 //   - 有 IPv4 地址的网卡优先（机房里实际走网的那块）；
 //   - 最多返回 3 个，服务端会用第一个作为该机的 MAC。
 func machineMACs() []string {
+	out := physicalMACs()
+	if len(out) > 3 {
+		out = out[:3]
+	}
+	return out
+}
+
+// physicalMACs 返回本机全部已启用的物理网卡 MAC（小写，有 IPv4 的排前）。
+// 与 machineMACs 的区别是不截断：机器指纹需要完整集合，避免插拔网卡时
+// 被截断掉的旧 MAC 造成指纹漂移。返回值按稳定顺序排列（有 IPv4 的在前）。
+func physicalMACs() []string {
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil
@@ -39,11 +50,7 @@ func machineMACs() []string {
 			secondary = append(secondary, mac)
 		}
 	}
-	out := append(primary, secondary...)
-	if len(out) > 3 {
-		out = out[:3]
-	}
-	return out
+	return append(primary, secondary...)
 }
 
 // isZeroMAC 判断 MAC 是否全为 0（部分虚拟网卡会返回全 0）。

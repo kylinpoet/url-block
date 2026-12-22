@@ -23,6 +23,7 @@ type Student struct {
 	MACs     []string `json:"macs,omitempty"` // 客户端上报的网卡 MAC 列表（远程开机用）
 	Row      int      `json:"row"`        // 机房布局：行号（1 起；0 表示未排位）
 	Col      int      `json:"col"`        // 机房布局：列号（1 起；0 表示未排位）
+	ClientVersion string `json:"client_version,omitempty"` // 客户端上报的自身版本号
 }
 
 // StudentRegistry 维护所有学生机的注册信息（含持久化、机房分组与服务端对外地址下发）。
@@ -54,6 +55,7 @@ type studentEntry struct {
 	MACs     []string  `json:"macs,omitempty"`      // 客户端上报的网卡 MAC 列表
 	Row      int       `json:"row,omitempty"`       // 机房布局行号（1 起，0=未排位）
 	Col      int       `json:"col,omitempty"`       // 机房布局列号（1 起，0=未排位）
+	ClientVersion string `json:"client_version,omitempty"` // 客户端版本号（自动升级用）
 }
 
 // onlineWindow 是"在线"判定窗口。
@@ -82,9 +84,15 @@ func (r *StudentRegistry) SetFile(file string) {
 // name 为客户端上报的计算机名，为空时保留原值（避免旧版客户端清空）。
 // macs 为客户端上报的网卡 MAC 列表（远程开机用），为空时保留原值。
 func (r *StudentRegistry) Touch(id, ip, name string, macs []string) {
+	r.TouchInfo(id, ip, name, macs, "")
+}
+
+// TouchInfo 同 Touch，并记录客户端上报的自身版本号（自动升级用）。
+func (r *StudentRegistry) TouchInfo(id, ip, name string, macs []string, clientVer string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	now := time.Now()
+	clientVer = cleanVersion(clientVer)
 	if e, ok := r.students[id]; ok {
 		e.IP = ip
 		if name != "" {
@@ -98,14 +106,63 @@ func (r *StudentRegistry) Touch(id, ip, name string, macs []string) {
 			e.MACs = append([]string(nil), macs...)
 			r.saveLocked()
 		}
+		if clientVer != "" && e.ClientVersion != clientVer {
+			e.ClientVersion = clientVer
+			r.saveLocked()
+		}
 		return
 	}
 	r.students[id] = &studentEntry{
 		ID: id, Name: name, IP: ip, Mode: ModeDefault, Seq: r.nextSeq, LastSeen: now,
-		MACs: append([]string(nil), macs...),
+		MACs: append([]string(nil), macs...), ClientVersion: clientVer,
 	}
 	r.nextSeq++
 	r.saveLocked()
+}
+
+// cleanVersion 清洗客户端上报的版本号（仅允许数字、字母、点、横线、下划线，最长 32）。
+func cleanVersion(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) > 32 {
+		return ""
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		ok := c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '.' || c == '-' || c == '_'
+		if !ok {
+			return ""
+		}
+	}
+	return s
+}
+
+// Get 返回某台学生机的列表视图信息（不存在返回 false）。
+func (r *StudentRegistry) Get(id string) (Student, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e, ok := r.students[id]
+	if !ok {
+		return Student{}, false
+	}
+	mode := e.Mode
+	if mode == "" {
+		mode = ModeDefault
+	}
+	mac := e.MAC
+	if mac == "" && len(e.MACs) > 0 {
+		mac = e.MACs[0]
+	}
+	lastSeen := ""
+	if !e.LastSeen.IsZero() {
+		lastSeen = e.LastSeen.Format(time.RFC3339)
+	}
+	return Student{
+		ID: id, Name: e.Name, IP: e.IP, Mode: mode, Group: e.Group, Seq: e.Seq,
+		LastSeen: lastSeen,
+		Online:   !e.LastSeen.IsZero() && time.Since(e.LastSeen) < onlineWindow,
+		MAC:      mac, MACs: append([]string(nil), e.MACs...),
+		Row: e.Row, Col: e.Col, ClientVersion: e.ClientVersion,
+	}, true
 }
 
 // Mode 返回学生机当前模式；未注册返回 default。
@@ -756,6 +813,7 @@ func (r *StudentRegistry) List() []Student {
 			MACs:     append([]string(nil), e.MACs...),
 			Row:      e.Row,
 			Col:      e.Col,
+			ClientVersion: e.ClientVersion,
 		})
 	}
 	sort.SliceStable(out, func(i, j int) bool {

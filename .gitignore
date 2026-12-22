@@ -1,0 +1,54 @@
+# ===== 编译产物（由 build.ps1 生成）=====
+*.exe
+*.exe~
+*.test
+*.out
+/dist/
+/build/
+
+# ===== 服务端运行时数据（-dir 指定目录，自动生成，含密码哈希与名册）=====
+/rules.json
+/students.json
+/admin.json
+/exec.json
+/processes.json
+/restrictions.json
+/data/
+*.json.bak
+*.json.tmp
+
+# ===== 客户端运行时文件（exe 同目录 / %LOCALAPPDATA%\urlblock）=====
+machine.id
+server.url
+client.log
+client-supervisor.log
+*.log
+*.old
+urlblock-client.new.exe
+urlblock-client.new.exe.tmp
+upgrade.pending
+
+# ===== 远程命令执行产生的临时脚本 =====
+/tmp/
+*.cmd.tmp
+urlblock-exec-*.cmd
+
+# ===== 临时文件 / 自测残留 =====
+/_t/
+/_t*/
+*.tmp
+*.bak
+c2.txt
+Thumbs.db
+desktop.ini
+
+# ===== 编辑器与 IDE =====
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ===== 本地助手会话目录（记忆 / 计划，不随仓库分发）=====
+.workbuddy/
+.codebuddy/
+.claude/

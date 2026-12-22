@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"url-block/internal/rules"
+	"url-block/internal/version"
 )
 
 //go:embed static/admin.html
@@ -41,14 +42,20 @@ var errPasswordTooShort = errors.New("管理密码至少 4 个字符")
 
 // Server 是教师服务端。
 type Server struct {
-	store    *rules.Store
-	addr     string
-	changed  chan struct{} // 规则/学生管理变更广播（长轮询唤醒）
-	changedM sync.Mutex    // 保护 changed 的关闭重建
-	students *StudentRegistry
-	auth     *Auth       // 管理密码与会话
-	exec     *ExecRegistry // 远程命令任务与结果
-	wolBroadcast string   // 远程开机魔术包的广播地址
+	store        *rules.Store
+	addr         string
+	changed      chan struct{} // 规则/学生管理变更广播（长轮询唤醒）
+	changedM     sync.Mutex    // 保护 changed 的关闭重建
+	students     *StudentRegistry
+	auth         *Auth                // 管理密码与会话
+	exec         *ExecRegistry        // 远程命令任务与结果
+	wolBroadcast string               // 远程开机魔术包的广播地址
+	procs        *ProcessRegistry     // 进程黑名单与学生机进程快照
+	urls         *URLRegistry         // 学生机访问网址记录
+	clientPkg    *clientPackage       // 待分发的客户端安装包（自动升级）
+	screens      *ScreenRegistry      // 远程桌面图像监测（最新截图 + 监测订阅）
+	restrict     *RestrictionRegistry // 机房常用封禁（系统策略开关）
+	inputs       *InputHub            // 远程桌面控制输入通道（鼠标/键盘事件）
 }
 
 // New 创建服务端，addr 形如 ":8777"。
@@ -60,9 +67,26 @@ func New(store *rules.Store, addr string) *Server {
 		students:     NewStudentRegistry(),
 		auth:         NewAuth(),
 		exec:         NewExecRegistry(),
+		procs:        NewProcessRegistry(),
+		urls:         NewURLRegistry(),
+		screens:      NewScreenRegistry(),
+		restrict:     NewRestrictionRegistry(),
+		inputs:       NewInputHub(),
 		wolBroadcast: defaultWOLBroadcast,
 	}
 }
+
+// Restrict 暴露机房策略注册表（服务端启动时设置 restrictions.json 路径）。
+func (s *Server) Restrict() *RestrictionRegistry { return s.restrict }
+
+// Screens 暴露屏幕监测注册表。
+func (s *Server) Screens() *ScreenRegistry { return s.screens }
+
+// Procs 暴露进程注册表（服务端启动时设置 processes.json 路径）。
+func (s *Server) Procs() *ProcessRegistry { return s.procs }
+
+// URLs 暴露访问网址注册表。
+func (s *Server) URLs() *URLRegistry { return s.urls }
 
 // SetWOLBroadcast 设置远程开机魔术包的广播地址（留空恢复默认 255.255.255.255）。
 func (s *Server) SetWOLBroadcast(addr string) {
@@ -113,6 +137,39 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/students/delete", s.requireAuth(s.handleStudentDelete))
 	// 机房布局（座位）管理：设置/自动排位/清空座位 + 布局参数（每行台数、行数）
 	mux.HandleFunc("POST /api/students/layout", s.requireAuth(s.handleStudentLayout))
+	// 客户端自动升级：元信息/下载免鉴权（学生端无管理密码）；唤醒检查需鉴权
+	mux.HandleFunc("GET /api/client/latest", s.handleClientLatest)
+	mux.HandleFunc("GET /api/client/download", s.handleClientDownload)
+	mux.HandleFunc("POST /api/client/refresh", s.requireAuth(s.handleClientRefresh))
+	// 学生端上报：进程快照与访问网址（免鉴权）
+	mux.HandleFunc("POST /api/client/processes", s.handleClientProcesses)
+	mux.HandleFunc("POST /api/client/urls", s.handleClientURLs)
+	// 进程黑名单与批量结束进程
+	mux.HandleFunc("GET /api/processes", s.requireAuth(s.handleProcesses))
+	mux.HandleFunc("GET /api/processes/summary", s.requireAuth(s.handleProcessesSummary))
+	mux.HandleFunc("POST /api/processes/blacklist", s.requireAuth(s.handleProcessBlacklist))
+	mux.HandleFunc("POST /api/processes/system", s.requireAuth(s.handleProcessSystemProcs))
+	mux.HandleFunc("POST /api/processes/kill", s.requireAuth(s.handleProcessKill))
+	// 学生机访问网址与批量关闭窗口
+	mux.HandleFunc("GET /api/urls", s.requireAuth(s.handleURLs))
+	mux.HandleFunc("GET /api/urls/summary", s.requireAuth(s.handleURLsSummary))
+	mux.HandleFunc("POST /api/urls/close", s.requireAuth(s.handleURLClose))
+	// 不监控网址关键字列表（包含匹配，命中即不记录/不展示）
+	mux.HandleFunc("GET /api/urls/ignore", s.requireAuth(s.handleURLIgnoreGet))
+	mux.HandleFunc("POST /api/urls/ignore", s.requireAuth(s.handleURLIgnoreSet))
+	// 远程桌面图像监测：客户端上传截图免鉴权；监测订阅与取画面需鉴权
+	mux.HandleFunc("POST /api/client/screen", s.handleClientScreen)
+	mux.HandleFunc("POST /api/screen/watch", s.requireAuth(s.handleScreenWatch))
+	mux.HandleFunc("GET /api/screens", s.requireAuth(s.handleScreens))
+	// 远程桌面控制：管理页下发鼠标/键盘事件；学生机长轮询领取
+	mux.HandleFunc("POST /api/control/input", s.requireAuth(s.handleControlInput))
+	mux.HandleFunc("POST /api/control/session", s.requireAuth(s.handleControlSession))
+	mux.HandleFunc("GET /api/client/input", s.handleClientInput)
+	// 学生端运行状态上报（输入被 UIPI/安全桌面拦截、抓屏失败、权限级别）
+	mux.HandleFunc("POST /api/client/status", s.handleClientStatus)
+	// 机房常用封禁（系统策略开关）
+	mux.HandleFunc("GET /api/restrictions", s.requireAuth(s.handleGetRestrictions))
+	mux.HandleFunc("POST /api/restrictions", s.requireAuth(s.handleSetRestrictions))
 	return mux
 }
 
@@ -289,6 +346,7 @@ func (s *Server) handleStudentGroup(w http.ResponseWriter, r *http.Request) {
 
 // ListenAndServe 启动 HTTP 服务（阻塞）。
 func (s *Server) ListenAndServe() error {
+	go s.screenJanitor()
 	log.Printf("[服务端] 监听 %s，管理页: http://本机IP%s/", s.addr, s.addr)
 	if s.auth.Enabled() {
 		log.Printf("[服务端] 管理密码已启用，管理页需登录")
@@ -326,11 +384,35 @@ func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
 // mode 是针对该学生机的管控模式；serverURL 非空表示服务端地址已迁移，
 // 客户端应持久化并切换到新地址；commands 是待该机执行的远程命令。
 type rulesPayload struct {
-	Version   int64                `json:"version"`
-	Rules     []string             `json:"rules"`
-	Mode      string               `json:"mode,omitempty"`
-	ServerURL string               `json:"server_url,omitempty"`
-	Commands  []execCommandPayload `json:"commands,omitempty"`
+	Version int64    `json:"version"`
+	Rules   []string `json:"rules"` // 当前生效模式对应的名单（客户端按此拦截/放行）
+	// Blacklist / Whitelist 是两份相互独立的名单（管理页分别编辑与保存）；Rules 始终等于二者中当前模式的那份。
+	Blacklist []string `json:"blacklist"`
+	Whitelist []string `json:"whitelist"`
+	RuleMode  string   `json:"rule_mode"` // blacklist 拦截名单内网址；whitelist 仅放行名单内网址
+	// URLIgnoreKeywords 是"不监控网址"关键字列表：客户端采集页面网址时命中即忽略（包含匹配、不区分大小写）。
+	URLIgnoreKeywords []string             `json:"url_ignore_keywords"`
+	Mode              string               `json:"mode,omitempty"`
+	ServerURL         string               `json:"server_url,omitempty"`
+	Commands          []execCommandPayload `json:"commands,omitempty"`
+	// ProcessBlacklist 是进程名单条目（进程名 / kw:关键字）。黑名单模式下命中即结束；
+	// 白名单模式下仅放行名单内的进程。
+	// 不使用 omitempty：空数组也要下发，客户端才能据此解除全部管控。
+	ProcessBlacklist []string `json:"process_blacklist"`
+	// ProcessMode 是进程名单模式：blacklist（默认）/ whitelist。
+	ProcessMode string `json:"process_mode"`
+	// ProcessSystemList 是系统进程列表（进程白名单模式下默认放行，不受白名单限制）。
+	ProcessSystemList []string `json:"process_system_list"`
+	// ClientLatest 是最新客户端安装包信息，客户端版本较旧时自动下载升级。
+	ClientLatest *clientLatestPayload `json:"client_latest,omitempty"`
+	// ScreenWatch / ScreenInterval / ScreenRealtime / ScreenQuality：该机是否被管理页监测、
+	// 刷新间隔秒数、是否处于远程控制实时模式、画面质量档位。
+	ScreenWatch    bool   `json:"screen_watch,omitempty"`
+	ScreenInterval int    `json:"screen_interval,omitempty"`
+	ScreenRealtime bool   `json:"screen_realtime,omitempty"`
+	ScreenQuality  string `json:"screen_quality,omitempty"`
+	// Restrictions 是启用的机房常用封禁策略 key 列表（空数组表示全部解除）。
+	Restrictions []string `json:"restrictions"`
 }
 
 // execCommandPayload 是下发给客户端的一条命令。
@@ -354,8 +436,9 @@ type execCommandPayload struct {
 // 客户端通过 id= 参数注册身份，服务端据此记录在线状态并下发个性模式。
 func (s *Server) handleGetRules(w http.ResponseWriter, r *http.Request) {
 	clientID := clientIDFromRequest(r)
+	clientVersion := r.URL.Query().Get("cv")
 	if clientID != "" {
-		s.students.Touch(clientID, remoteIP(r), nameFromRequest(r), macsFromRequest(r))
+		s.students.TouchInfo(clientID, remoteIP(r), nameFromRequest(r), macsFromRequest(r), clientVersion)
 	}
 
 	ver := s.store.Version()
@@ -378,23 +461,41 @@ func (s *Server) handleGetRules(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if clientID != "" {
-		s.students.Touch(clientID, remoteIP(r), nameFromRequest(r), macsFromRequest(r)) // 长轮询唤醒后也刷新在线时间
+		s.students.TouchInfo(clientID, remoteIP(r), nameFromRequest(r), macsFromRequest(r), clientVersion) // 长轮询唤醒后也刷新在线时间
 	}
 
 	if hasVer && clientVer == ver && r.URL.Query().Get("wait") != "1" && !hasCmd {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	text := s.store.RulesText()
 	payload := rulesPayload{
-		Version: ver,
-		Rules:   splitNonEmpty(text),
+		Version:           ver,
+		Rules:             splitNonEmpty(s.store.RulesText()),
+		Blacklist:         splitNonEmpty(s.store.BlacklistText()),
+		Whitelist:         splitNonEmpty(s.store.WhitelistText()),
+		URLIgnoreKeywords: s.urls.IgnoreKeywords(),
 	}
 	if clientID != "" {
 		payload.Mode = s.students.Mode(clientID)
 	}
 	if u := s.students.ServerURL(); u != "" {
 		payload.ServerURL = u
+	}
+	payload.RuleMode = s.store.Mode()
+	payload.ProcessBlacklist = s.procs.Blacklist()
+	payload.ProcessMode = s.procs.Mode()
+	payload.ProcessSystemList = s.procs.SystemProcs()
+	payload.Restrictions = s.restrict.List()
+	if clientID != "" {
+		if watching, interval, realtime, quality := s.screens.WatchState(clientID); watching {
+			payload.ScreenWatch = true
+			payload.ScreenInterval = interval
+			payload.ScreenRealtime = realtime
+			payload.ScreenQuality = quality
+		}
+	}
+	if latest, ok := s.clientLatest(); ok {
+		payload.ClientLatest = &latest
 	}
 	// 领取该机待执行的远程命令（领取后标记 running，超时未回结果会自动重排）
 	if clientID != "" {
@@ -450,25 +551,62 @@ func (s *Server) longPoll(w http.ResponseWriter, r *http.Request) {
 }
 
 // updateRequest 是规则更新请求体。
+// 新版管理页提交 blacklist / whitelist 两份独立名单；旧版管理页只提交 rules（单名单全文），
+// 此时按旧语义归入当前模式对应的名单（兼容旧页面缓存）。mode 为空串表示沿用当前模式。
 type updateRequest struct {
-	Rules string `json:"rules"` // 换行分隔的规则全文
+	Rules     string    `json:"rules"` // 旧版：换行分隔的单名单全文
+	Mode      string    `json:"mode"`  // blacklist / whitelist
+	Blacklist *[]string `json:"blacklist"`
+	Whitelist *[]string `json:"whitelist"`
 }
 
-// handleUpdateRules 接收管理页提交的规则全文，整体替换并持久化。
+// handleUpdateRules 接收管理页提交的黑/白名单与名单模式，持久化并下发。
 func (s *Server) handleUpdateRules(w http.ResponseWriter, r *http.Request) {
 	var req updateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, `{"error":"请求体格式错误"}`, http.StatusBadRequest)
 		return
 	}
-	if err := s.store.Update(req.Rules); err != nil {
-		log.Printf("[服务端] 规则保存失败: %v", err)
+	if strings.TrimSpace(req.Mode) != "" {
+		if _, err := rules.NormalizeMode(req.Mode); err != nil {
+			http.Error(w, `{"error":"无效的名单模式"}`, http.StatusBadRequest)
+			return
+		}
+	}
+	var err error
+	if req.Blacklist != nil || req.Whitelist != nil {
+		var bl, wl []string
+		if req.Blacklist != nil {
+			bl = *req.Blacklist
+		}
+		if req.Whitelist != nil {
+			wl = *req.Whitelist
+		}
+		err = s.store.UpdateLists(strings.Join(bl, "\n"), strings.Join(wl, "\n"), req.Mode)
+	} else {
+		err = s.store.Update(req.Rules, req.Mode)
+	}
+	if err != nil {
+		log.Printf("[服务端] 网址名单保存失败: %v", err)
 		http.Error(w, `{"error":"保存失败"}`, http.StatusInternalServerError)
 		return
 	}
-	log.Printf("[服务端] 规则已更新，当前版本 v%d，共 %d 条", s.store.Version(), len(splitNonEmpty(req.Rules)))
+	modeLabel := "黑名单模式"
+	if s.store.Mode() == rules.ModeWhitelist {
+		modeLabel = "白名单模式"
+	}
+	log.Printf("[服务端] 网址名单已更新（%s），当前版本 v%d，黑名单 %d 条 / 白名单 %d 条，生效 %d 条",
+		modeLabel, s.store.Version(),
+		len(splitNonEmpty(s.store.BlacklistText())), len(splitNonEmpty(s.store.WhitelistText())),
+		len(splitNonEmpty(s.store.RulesText())))
 	s.notifyChanged() // 广播唤醒所有长轮询中的客户端，立即下发
-	writeJSON(w, map[string]any{"ok": true, "version": s.store.Version()})
+	writeJSON(w, map[string]any{
+		"ok":        true,
+		"version":   s.store.Version(),
+		"rule_mode": s.store.Mode(),
+		"blacklist": splitNonEmpty(s.store.BlacklistText()),
+		"whitelist": splitNonEmpty(s.store.WhitelistText()),
+	})
 }
 
 // handleListStudents 返回学生机列表、分组顺序与当前对外地址（管理页轮询展示）。
@@ -487,6 +625,11 @@ func (s *Server) handleListStudents(w http.ResponseWriter, r *http.Request) {
 			"rows":  rows,
 			"rooms": rooms, // 各机房（分组）独立的布局参数
 		},
+		"server_version":    version.Version,
+		"client_version":    version.Version, // 服务端同目录的客户端安装包版本（构建时与服务端一致）
+		"client_available":  func() bool { _, ok := s.clientLatest(); return ok }(),
+		"process_blacklist": s.procs.Blacklist(),
+		"process_mode":      s.procs.Mode(),
 	})
 }
 
@@ -675,6 +818,11 @@ func (s *Server) handleStudentDelete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"学生机不存在"}`, http.StatusNotFound)
 		return
 	}
+	for _, id := range ids {
+		s.procs.DropHost(id)
+		s.urls.DropHost(id)
+		s.screens.DropHost(id)
+	}
 	log.Printf("[服务端] 已删除 %d 台学生机记录", n)
 	writeJSON(w, map[string]any{"ok": true, "deleted": n})
 }
@@ -736,7 +884,7 @@ func (s *Server) handleExecClear(w http.ResponseWriter, r *http.Request) {
 
 // execResultRequest 是客户端回报的执行结果。
 type execResultRequest struct {
-	ID         string `json:"id"`         // 机器 ID
+	ID         string `json:"id"` // 机器 ID
 	TaskID     string `json:"task_id"`
 	CmdID      string `json:"cmd_id"`
 	Output     string `json:"output"`
@@ -943,7 +1091,7 @@ func parseVersion(s string) (int64, bool) {
 }
 
 func splitNonEmpty(text string) []string {
-	var out []string
+	out := make([]string, 0)
 	start := 0
 	for i := 0; i <= len(text); i++ {
 		if i == len(text) || text[i] == '\n' {
