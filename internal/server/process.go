@@ -46,17 +46,25 @@ type HostProcesses struct {
 
 // ProcessRegistry 保存进程名单、名单模式、系统进程列表与各学生机的进程快照。
 type ProcessRegistry struct {
-	mu          sync.Mutex
-	file        string
-	mode        string // blacklist（默认）/ whitelist
-	blacklist   []string
+	mu        sync.Mutex
+	file      string
+	mode      string // blacklist（默认）/ whitelist / open
+	blacklist []string
+	// disabled 记录被取消勾选（停用）的名单条目：仍保留在名单里但不生效、不下发给客户端，
+	// 重新勾选即恢复拦截。名单内其余条目默认启用（旧版 processes.json 无 disabled 字段时全部生效）。
+	disabled    map[string]bool
 	systemProcs []string
 	hosts       map[string]*procReport
 }
 
 // NewProcessRegistry 创建进程注册表。
 func NewProcessRegistry() *ProcessRegistry {
-	return &ProcessRegistry{hosts: make(map[string]*procReport), mode: rules.ModeBlacklist, systemProcs: defaultSystemProcs()}
+	return &ProcessRegistry{
+		hosts:       make(map[string]*procReport),
+		mode:        rules.ModeBlacklist,
+		disabled:    make(map[string]bool),
+		systemProcs: defaultSystemProcs(),
+	}
 }
 
 // SetFile 设置持久化文件并加载黑名单。
@@ -208,7 +216,7 @@ func (r *ProcessRegistry) modeOrBlacklistLocked() string {
 	return r.mode
 }
 
-// SetMode 设置进程名单模式并持久化（blacklist / whitelist）。
+// SetMode 设置进程名单模式并持久化（blacklist / whitelist / open）。
 func (r *ProcessRegistry) SetMode(mode string) (string, error) {
 	m, err := rules.NormalizeMode(mode)
 	if err != nil {
@@ -221,13 +229,103 @@ func (r *ProcessRegistry) SetMode(mode string) (string, error) {
 	return m, nil
 }
 
-// Blacklist 返回进程名单副本（白名单模式下即白名单条目）。
+// Blacklist 返回进程名单副本（白名单模式下即白名单条目），包含已停用（未勾选）的条目。
+// 管理页用它渲染完整清单与勾选状态；下发给客户端的是 ActiveBlacklist。
 func (r *ProcessRegistry) Blacklist() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := make([]string, len(r.blacklist))
 	copy(out, r.blacklist)
 	return out
+}
+
+// ActiveBlacklist 返回名单中**已启用（勾选）**的条目，供下发给客户端执行拦截/放行。
+// 未勾选的条目保留在名单里但不生效，因此不会出现在这里。
+func (r *ProcessRegistry) ActiveBlacklist() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]string, 0, len(r.blacklist))
+	for _, n := range r.blacklist {
+		if r.disabled[n] {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// DisabledList 返回当前被停用（未勾选）的名单条目（已排序，供管理页渲染勾选状态）。
+func (r *ProcessRegistry) DisabledList() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.disabled) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(r.disabled))
+	for n := range r.disabled {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// SetDisabled 勾选 / 取消勾选名单条目（action = enable / disable），返回 (新名单, 新停用列表, 被拒绝的项)。
+// 只接受名单内已存在的条目；停用的条目仍留在名单里，重新 enable 即恢复拦截。
+func (r *ProcessRegistry) SetDisabled(action string, names []string) ([]string, []string, []string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.disabled == nil {
+		r.disabled = make(map[string]bool)
+	}
+	var rejected []string
+	for _, raw := range names {
+		n, ok := cleanProcEntry(raw)
+		if !ok {
+			rejected = append(rejected, strings.TrimSpace(raw)+"（名称无效）")
+			continue
+		}
+		if !containsStr(r.blacklist, n) {
+			rejected = append(rejected, n+"（不在名单中）")
+			continue
+		}
+		if action == "enable" {
+			delete(r.disabled, n)
+		} else {
+			r.disabled[n] = true
+		}
+	}
+	r.saveLocked()
+	return r.copyBlacklistLocked(), r.disabledListLocked(), rejected
+}
+
+func (r *ProcessRegistry) copyBlacklistLocked() []string {
+	out := make([]string, len(r.blacklist))
+	copy(out, r.blacklist)
+	return out
+}
+
+func (r *ProcessRegistry) disabledListLocked() []string {
+	if len(r.disabled) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(r.disabled))
+	for n := range r.disabled {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// pruneDisabledLocked 清理已不在名单中的停用项（条目被移出后勾选状态没有意义）。调用方需持有锁。
+func (r *ProcessRegistry) pruneDisabledLocked() {
+	if len(r.disabled) == 0 {
+		return
+	}
+	for n := range r.disabled {
+		if !containsStr(r.blacklist, n) {
+			delete(r.disabled, n)
+		}
+	}
 }
 
 // UpdateBlacklist 按 add / remove / set 修改黑名单，返回 (新黑名单, 被拒绝的项及原因)。
@@ -267,6 +365,7 @@ func (r *ProcessRegistry) UpdateBlacklist(action string, names []string) ([]stri
 		r.blacklist = r.blacklist[:100]
 	}
 	sort.Strings(r.blacklist)
+	r.pruneDisabledLocked() // 被移出的条目顺带清理勾选状态；新增条目默认启用（勾选）
 	r.saveLocked()
 	out := make([]string, len(r.blacklist))
 	copy(out, r.blacklist)
@@ -461,9 +560,10 @@ func (r *ProcessRegistry) saveLocked() {
 	data, err := jsonMarshalIndent(struct {
 		Mode                  string   `json:"mode"`
 		Blacklist             []string `json:"blacklist"`
+		Disabled              []string `json:"disabled,omitempty"`
 		SystemProcesses       []string `json:"system_processes"`
 		SystemDefaultsVersion int      `json:"system_defaults_version"`
-	}{Mode: r.modeOrBlacklistLocked(), Blacklist: r.blacklist, SystemProcesses: sys, SystemDefaultsVersion: systemProcsDefaultsVersion})
+	}{Mode: r.modeOrBlacklistLocked(), Blacklist: r.blacklist, Disabled: r.disabledListLocked(), SystemProcesses: sys, SystemDefaultsVersion: systemProcsDefaultsVersion})
 	if err != nil {
 		return
 	}
@@ -487,6 +587,7 @@ func (r *ProcessRegistry) load() {
 	st := struct {
 		Mode                  string    `json:"mode"`
 		Blacklist             []string  `json:"blacklist"`
+		Disabled              []string  `json:"disabled"`
 		SystemProcesses       *[]string `json:"system_processes"`
 		SystemDefaultsVersion int       `json:"system_defaults_version"`
 	}{}
@@ -506,6 +607,13 @@ func (r *ProcessRegistry) load() {
 		}
 	}
 	sort.Strings(r.blacklist)
+	// 停用（未勾选）条目：旧版文件没有该字段时为空，名单内全部条目照常生效。
+	r.disabled = make(map[string]bool)
+	for _, n := range st.Disabled {
+		if c, ok := cleanProcEntry(n); ok && containsStr(r.blacklist, c) {
+			r.disabled[c] = true
+		}
+	}
 	// 未配置过系统进程列表（旧版本 processes.json 无该字段）时使用默认列表。
 	if st.SystemProcesses == nil {
 		r.systemProcs = defaultSystemProcs()
@@ -578,7 +686,8 @@ func (s *Server) handleClientProcesses(w http.ResponseWriter, r *http.Request) {
 	}
 	s.procs.Report(req.ID, req.Processes)
 	writeJSON(w, map[string]any{
-		"ok": true, "blacklist": s.procs.Blacklist(),
+		// 只下发已启用（勾选）的条目：未勾选的保留在名单里但不拦截
+		"ok": true, "blacklist": s.procs.ActiveBlacklist(),
 		"mode": s.procs.Mode(), "system_processes": s.procs.SystemProcs(),
 	})
 }
@@ -590,12 +699,13 @@ func (s *Server) handleProcessesSummary(w http.ResponseWriter, r *http.Request) 
 	includeSystem := inc == "1" || strings.EqualFold(inc, "true")
 	items, hidden := s.procs.Summary(r.URL.Query().Get("q"), includeSystem)
 	writeJSON(w, map[string]any{
-		"items":            items,
-		"blacklist":        s.procs.Blacklist(),
-		"process_mode":     s.procs.Mode(),
-		"system_processes": s.procs.SystemProcs(),
-		"hidden_system":    hidden,
-		"updated":          time.Now().Format(time.RFC3339),
+		"items":              items,
+		"blacklist":          s.procs.Blacklist(),
+		"blacklist_disabled": s.procs.DisabledList(),
+		"process_mode":       s.procs.Mode(),
+		"system_processes":   s.procs.SystemProcs(),
+		"hidden_system":      hidden,
+		"updated":            time.Now().Format(time.RFC3339),
 	})
 }
 
@@ -635,20 +745,22 @@ func (s *Server) handleProcesses(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, map[string]any{
-		"blacklist":    s.procs.Blacklist(),
-		"process_mode": s.procs.Mode(),
-		"hosts":        snap,
+		"blacklist":          s.procs.Blacklist(),
+		"blacklist_disabled": s.procs.DisabledList(),
+		"process_mode":       s.procs.Mode(),
+		"hosts":              snap,
 	})
 }
 
 // processBlacklistRequest 是修改进程名单（黑名单/白名单）与模式的请求体。
 type processBlacklistRequest struct {
-	Action string   `json:"action"` // add / remove / set / mode（带 mode 字段时先切换模式）
+	Action string   `json:"action"` // add / remove / set / mode / enable / disable
 	Names  []string `json:"names"`
 	Mode   string   `json:"mode"` // blacklist / whitelist（可选）
 }
 
-// handleProcessBlacklist 修改进程名单/名单模式并广播下发（客户端秒级生效）。
+// handleProcessBlacklist 修改进程名单/名单模式/勾选状态并广播下发（客户端秒级生效）。
+// enable / disable 用于勾选与取消勾选：未勾选的条目保留在名单里但不生效（不下发给客户端）。
 func (s *Server) handleProcessBlacklist(w http.ResponseWriter, r *http.Request) {
 	var req processBlacklistRequest
 	if err := decodeJSONBody(r, &req); err != nil {
@@ -656,7 +768,7 @@ func (s *Server) handleProcessBlacklist(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	switch req.Action {
-	case "add", "remove", "set", "mode":
+	case "add", "remove", "set", "mode", "enable", "disable":
 	default:
 		http.Error(w, `{"error":"未知操作"}`, http.StatusBadRequest)
 		return
@@ -676,19 +788,32 @@ func (s *Server) handleProcessBlacklist(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	list := s.procs.Blacklist()
+	disabled := s.procs.DisabledList()
 	var rejected []string
-	if req.Action != "mode" {
+	switch req.Action {
+	case "mode":
+	case "enable", "disable":
+		list, disabled, rejected = s.procs.SetDisabled(req.Action, req.Names)
+	default:
 		list, rejected = s.procs.UpdateBlacklist(req.Action, req.Names)
+		disabled = s.procs.DisabledList()
 	}
 	modeLabel := "黑名单模式"
-	if s.procs.Mode() == rules.ModeWhitelist {
+	switch s.procs.Mode() {
+	case rules.ModeWhitelist:
 		modeLabel = "白名单模式"
+	case rules.ModeOpen:
+		modeLabel = "开放模式"
 	}
-	log.Printf("[服务端] 进程名单 %s（%s）：%v（拒绝 %d 项）", req.Action, modeLabel, list, len(rejected))
-	// 任意变更（含移出、切换模式）都需要唤醒客户端重新拉取名单
+	log.Printf("[服务端] 进程名单 %s（%s）：%v（已启用 %d / 共 %d，拒绝 %d 项）",
+		req.Action, modeLabel, list, len(s.procs.ActiveBlacklist()), len(list), len(rejected))
+	// 任意变更（含移出、切换模式、勾选状态）都需要唤醒客户端重新拉取名单
 	s.store.BumpVersion()
 	s.notifyChanged()
-	writeJSON(w, map[string]any{"ok": true, "blacklist": list, "mode": s.procs.Mode(), "rejected": rejected})
+	writeJSON(w, map[string]any{
+		"ok": true, "blacklist": list, "blacklist_disabled": disabled,
+		"mode": s.procs.Mode(), "rejected": rejected,
+	})
 }
 
 // processKillRequest 是批量结束进程的请求体。

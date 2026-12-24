@@ -2,6 +2,7 @@
 package server
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -16,7 +17,7 @@ import (
 	"url-block/internal/version"
 )
 
-//go:embed static/admin.html
+//go:embed static
 var adminFS embed.FS
 
 // 学生管控模式。
@@ -347,6 +348,7 @@ func (s *Server) handleStudentGroup(w http.ResponseWriter, r *http.Request) {
 // ListenAndServe 启动 HTTP 服务（阻塞）。
 func (s *Server) ListenAndServe() error {
 	go s.screenJanitor()
+	go s.urlJanitor()
 	log.Printf("[服务端] 监听 %s，管理页: http://本机IP%s/", s.addr, s.addr)
 	if s.auth.Enabled() {
 		log.Printf("[服务端] 管理密码已启用，管理页需登录")
@@ -366,17 +368,38 @@ func (s *Server) ListenAndServe() error {
 }
 
 // handleAdmin 返回内置管理页。
+// handleAdmin 提供管理页：`/` 返回 admin.html，`/admin.css` 与 `/js/*` 返回拆分出的样式与脚本。
+// 管理页由多个静态文件组成（纯静态，无构建步骤，随 exe 一起 go:embed 打包）：
+// admin.html 引用它们时带 `?v=<构建版本>`，服务端在此替换为实际版本号，
+// 这样每次换新版本浏览器都会重新拉取，不会缓存旧的 css / js。
+//
+// 路径安全：http.ServeMux 在分发前已对路径做清洗（含 `..` 的路径会被折叠后再匹配），
+// 因此这里拿到的 r.URL.Path 不会包含 `..`；再叠加下面对后缀与目录的白名单限制，
+// 只会读出 static/ 下明确允许的三类文件。
 func (s *Server) handleAdmin(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
+	path := r.URL.Path
+	var name, contentType string
+	switch {
+	case path == "/":
+		name, contentType = "static/admin.html", "text/html; charset=utf-8"
+	case path == "/admin.css":
+		name, contentType = "static/admin.css", "text/css; charset=utf-8"
+	case strings.HasPrefix(path, "/js/") && strings.HasSuffix(path, ".js") && !strings.Contains(strings.TrimPrefix(path, "/js/"), "/"):
+		// 只接受 /js/<文件名>.js 这一层，不允许再带子目录
+		name, contentType = "static"+path, "application/javascript; charset=utf-8"
+	default:
 		http.NotFound(w, r)
 		return
 	}
-	data, err := adminFS.ReadFile("static/admin.html")
+	data, err := adminFS.ReadFile(name)
 	if err != nil {
-		http.Error(w, "管理页缺失", http.StatusInternalServerError)
+		http.Error(w, "管理页资源缺失", http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	data = bytes.ReplaceAll(data, []byte("__BUILD_VERSION__"), []byte(version.Version))
+	w.Header().Set("Content-Type", contentType)
+	// 管理页资源随版本更新：允许缓存但在重新验证前不直接使用（版本号变化时 URL 本身也会变）
+	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(data)
 }
 
@@ -389,7 +412,11 @@ type rulesPayload struct {
 	// Blacklist / Whitelist 是两份相互独立的名单（管理页分别编辑与保存）；Rules 始终等于二者中当前模式的那份。
 	Blacklist []string `json:"blacklist"`
 	Whitelist []string `json:"whitelist"`
-	RuleMode  string   `json:"rule_mode"` // blacklist 拦截名单内网址；whitelist 仅放行名单内网址
+	// DisabledBlacklist / DisabledWhitelist 是名单内被取消勾选（停用）的规则：
+	// 仍保留在名单里但不生效。客户端只接收 Rules（已过滤掉停用项），管理页用这两个字段渲染勾选状态。
+	DisabledBlacklist []string `json:"disabled_blacklist"`
+	DisabledWhitelist []string `json:"disabled_whitelist"`
+	RuleMode          string   `json:"rule_mode"` // blacklist 拦截名单内网址；whitelist 仅放行名单内网址
 	// URLIgnoreKeywords 是"不监控网址"关键字列表：客户端采集页面网址时命中即忽略（包含匹配、不区分大小写）。
 	URLIgnoreKeywords []string             `json:"url_ignore_keywords"`
 	Mode              string               `json:"mode,omitempty"`
@@ -473,6 +500,8 @@ func (s *Server) handleGetRules(w http.ResponseWriter, r *http.Request) {
 		Rules:             splitNonEmpty(s.store.RulesText()),
 		Blacklist:         splitNonEmpty(s.store.BlacklistText()),
 		Whitelist:         splitNonEmpty(s.store.WhitelistText()),
+		DisabledBlacklist: s.store.DisabledRules(rules.ModeBlacklist),
+		DisabledWhitelist: s.store.DisabledRules(rules.ModeWhitelist),
 		URLIgnoreKeywords: s.urls.IgnoreKeywords(),
 	}
 	if clientID != "" {
@@ -482,7 +511,8 @@ func (s *Server) handleGetRules(w http.ResponseWriter, r *http.Request) {
 		payload.ServerURL = u
 	}
 	payload.RuleMode = s.store.Mode()
-	payload.ProcessBlacklist = s.procs.Blacklist()
+	// 只下发已勾选（启用）的进程名单条目：未勾选的不拦截、不下发
+	payload.ProcessBlacklist = s.procs.ActiveBlacklist()
 	payload.ProcessMode = s.procs.Mode()
 	payload.ProcessSystemList = s.procs.SystemProcs()
 	payload.Restrictions = s.restrict.List()
@@ -553,14 +583,17 @@ func (s *Server) longPoll(w http.ResponseWriter, r *http.Request) {
 // updateRequest 是规则更新请求体。
 // 新版管理页提交 blacklist / whitelist 两份独立名单；旧版管理页只提交 rules（单名单全文），
 // 此时按旧语义归入当前模式对应的名单（兼容旧页面缓存）。mode 为空串表示沿用当前模式。
+// disabled_blacklist / disabled_whitelist 是各名单内被取消勾选（停用）的规则，可不传（保持原状）。
 type updateRequest struct {
-	Rules     string    `json:"rules"` // 旧版：换行分隔的单名单全文
-	Mode      string    `json:"mode"`  // blacklist / whitelist
-	Blacklist *[]string `json:"blacklist"`
-	Whitelist *[]string `json:"whitelist"`
+	Rules             string    `json:"rules"` // 旧版：换行分隔的单名单全文
+	Mode              string    `json:"mode"`  // blacklist / whitelist / open
+	Blacklist         *[]string `json:"blacklist"`
+	Whitelist         *[]string `json:"whitelist"`
+	DisabledBlacklist *[]string `json:"disabled_blacklist"`
+	DisabledWhitelist *[]string `json:"disabled_whitelist"`
 }
 
-// handleUpdateRules 接收管理页提交的黑/白名单与名单模式，持久化并下发。
+// handleUpdateRules 接收管理页提交的黑/白名单、名单模式与规则勾选状态，持久化并下发。
 func (s *Server) handleUpdateRules(w http.ResponseWriter, r *http.Request) {
 	var req updateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -586,14 +619,28 @@ func (s *Server) handleUpdateRules(w http.ResponseWriter, r *http.Request) {
 	} else {
 		err = s.store.Update(req.Rules, req.Mode)
 	}
+	if err == nil {
+		// 规则勾选状态与名单在同一次保存里一起提交：未勾选的规则保留在名单中但不生效
+		var dbl, dwl []string
+		if req.DisabledBlacklist != nil {
+			dbl = *req.DisabledBlacklist
+		}
+		if req.DisabledWhitelist != nil {
+			dwl = *req.DisabledWhitelist
+		}
+		err = s.store.SetDisabledLists(dbl, dwl)
+	}
 	if err != nil {
 		log.Printf("[服务端] 网址名单保存失败: %v", err)
 		http.Error(w, `{"error":"保存失败"}`, http.StatusInternalServerError)
 		return
 	}
 	modeLabel := "黑名单模式"
-	if s.store.Mode() == rules.ModeWhitelist {
+	switch s.store.Mode() {
+	case rules.ModeWhitelist:
 		modeLabel = "白名单模式"
+	case rules.ModeOpen:
+		modeLabel = "开放模式"
 	}
 	log.Printf("[服务端] 网址名单已更新（%s），当前版本 v%d，黑名单 %d 条 / 白名单 %d 条，生效 %d 条",
 		modeLabel, s.store.Version(),
@@ -601,11 +648,13 @@ func (s *Server) handleUpdateRules(w http.ResponseWriter, r *http.Request) {
 		len(splitNonEmpty(s.store.RulesText())))
 	s.notifyChanged() // 广播唤醒所有长轮询中的客户端，立即下发
 	writeJSON(w, map[string]any{
-		"ok":        true,
-		"version":   s.store.Version(),
-		"rule_mode": s.store.Mode(),
-		"blacklist": splitNonEmpty(s.store.BlacklistText()),
-		"whitelist": splitNonEmpty(s.store.WhitelistText()),
+		"ok":                 true,
+		"version":            s.store.Version(),
+		"rule_mode":          s.store.Mode(),
+		"blacklist":          splitNonEmpty(s.store.BlacklistText()),
+		"whitelist":          splitNonEmpty(s.store.WhitelistText()),
+		"disabled_blacklist": s.store.DisabledRules(rules.ModeBlacklist),
+		"disabled_whitelist": s.store.DisabledRules(rules.ModeWhitelist),
 	})
 }
 
@@ -625,11 +674,12 @@ func (s *Server) handleListStudents(w http.ResponseWriter, r *http.Request) {
 			"rows":  rows,
 			"rooms": rooms, // 各机房（分组）独立的布局参数
 		},
-		"server_version":    version.Version,
-		"client_version":    version.Version, // 服务端同目录的客户端安装包版本（构建时与服务端一致）
-		"client_available":  func() bool { _, ok := s.clientLatest(); return ok }(),
-		"process_blacklist": s.procs.Blacklist(),
-		"process_mode":      s.procs.Mode(),
+		"server_version":     version.Version,
+		"client_version":     version.Version, // 服务端同目录的客户端安装包版本（构建时与服务端一致）
+		"client_available":   func() bool { _, ok := s.clientLatest(); return ok }(),
+		"process_blacklist":  s.procs.Blacklist(),
+		"blacklist_disabled": s.procs.DisabledList(),
+		"process_mode":       s.procs.Mode(),
 	})
 }
 

@@ -253,6 +253,22 @@ func (r *URLRegistry) DropHost(id string) {
 	r.mu.Unlock()
 }
 
+// DropOffline 清空已离线学生机的访问记录：isOnline 返回 false 的机器其全部访问数据被删除，
+// 不再出现在「学生机访问概览」与「按域名统计访问学生机」中（重新上线后由客户端重新上报）。
+// 返回本次清理的机器台数。
+func (r *URLRegistry) DropOffline(isOnline func(id string) bool) int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for id := range r.hosts {
+		if !isOnline(id) {
+			delete(r.hosts, id)
+			n++
+		}
+	}
+	return n
+}
+
 // Count 返回访问记录总条数。
 func (r *URLRegistry) Count() int {
 	r.mu.Lock()
@@ -297,7 +313,8 @@ type URLDomainItem struct {
 }
 
 // DomainSummary 按根域名汇总所有学生机的访问记录（q 非空时只保留域名包含 q 的项），
-// 按「学生机台数降序 → 访问次数降序 → 最近访问时间降序 → 域名」排序。
+// 按「最近访问时间降序 → 学生机台数降序 → 访问次数降序 → 域名」排序：
+// 监控页最关心"此刻谁在访问什么"，最近访问的域名排在最前。
 func (r *URLRegistry) DomainSummary(q string) []URLDomainItem {
 	q = strings.ToLower(strings.TrimSpace(q))
 	r.mu.Lock()
@@ -345,14 +362,14 @@ func (r *URLRegistry) DomainSummary(q string) []URLDomainItem {
 		out = append(out, item)
 	}
 	sort.Slice(out, func(i, j int) bool {
+		if out[i].Last != out[j].Last {
+			return out[i].Last > out[j].Last
+		}
 		if out[i].Students != out[j].Students {
 			return out[i].Students > out[j].Students
 		}
 		if out[i].Visits != out[j].Visits {
 			return out[i].Visits > out[j].Visits
-		}
-		if out[i].Last != out[j].Last {
-			return out[i].Last > out[j].Last
 		}
 		return out[i].Domain < out[j].Domain
 	})
@@ -455,13 +472,30 @@ func (s *Server) handleClientURLs(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleURLsSummary 返回按根域名汇总的统计（域名 → 访问过的学生机台数/次数）。
+// 汇总前先清空已离线学生机的访问记录，避免离线机器的旧数据残留在统计里。
 func (s *Server) handleURLsSummary(w http.ResponseWriter, r *http.Request) {
+	s.purgeOfflineURLs()
 	items := s.urls.DomainSummary(r.URL.Query().Get("q"))
 	writeJSON(w, map[string]any{
 		"items":     items,
 		"total":     len(items),
 		"rule_mode": s.store.Mode(),
 	})
+}
+
+// purgeOfflineURLs 清空已离线学生机的访问数据（学生机访问概览 / 按域名统计同步消失）。
+func (s *Server) purgeOfflineURLs() {
+	s.urls.DropOffline(s.students.Online)
+}
+
+// urlJanitor 周期清理已离线学生机的访问记录：学生离线后其「学生机访问概览」与
+// 「按域名统计访问学生机」数据自动清空，无需等管理页请求触发。
+func (s *Server) urlJanitor() {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for range ticker.C {
+		s.purgeOfflineURLs()
+	}
 }
 
 // handleURLIgnoreGet 返回「监控白名单」关键字列表。
@@ -486,7 +520,9 @@ func (s *Server) handleURLIgnoreSet(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleURLs 返回访问记录（可按 URL 关键字、浏览器、根域名、学生机关键字筛选）。
+// 同样先清空已离线学生机的访问数据，保证「学生机访问概览」与明细都不含离线机器。
 func (s *Server) handleURLs(w http.ResponseWriter, r *http.Request) {
+	s.purgeOfflineURLs()
 	q := r.URL.Query()
 	rows := s.urls.Query(q.Get("url"), q.Get("browser"), q.Get("domain"))
 	kw := strings.ToLower(strings.TrimSpace(q.Get("q")))

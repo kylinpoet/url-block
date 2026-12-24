@@ -151,11 +151,13 @@ func terminatePID(pid int) error {
 
 // procRuleSet 是客户端当前生效的进程名单规则：名单条目、模式与系统进程列表。
 //   - 黑名单模式：命中条目（进程名精确 / kw: 关键字包含）的进程结束；
-//   - 白名单模式：未命中条目且不在系统进程列表内的进程结束（系统关键进程与自身始终放行）。
+//   - 白名单模式：未命中条目且不在系统进程列表内的进程结束（系统关键进程与自身始终放行）；
+//   - 开放模式：不结束任何进程（名单与系统进程列表仅用于展示）。
 type procRuleSet struct {
 	entries   []string        // 归一化条目（小写；关键字条目形如 kw:xxx）
 	system    map[string]bool // 系统进程列表（进程名小写）
 	whitelist bool            // 是否白名单模式
+	open      bool            // 是否开放模式（全部放行，不结束任何进程）
 }
 
 // procBlacklist 是客户端共享的进程名单规则（由轮询器热更新，监控协程读取）。
@@ -169,7 +171,7 @@ func newProcBlacklist() *procBlacklist {
 	return b
 }
 
-// Set 热更新进程名单规则：names 为名单条目，mode 为 blacklist / whitelist，system 为系统进程列表。
+// Set 热更新进程名单规则：names 为名单条目，mode 为 blacklist / whitelist / open，system 为系统进程列表。
 func (b *procBlacklist) Set(names []string, mode string, system []string) {
 	entries := make([]string, 0, len(names))
 	for _, n := range names {
@@ -185,10 +187,12 @@ func (b *procBlacklist) Set(names []string, mode string, system []string) {
 			sys[n] = true
 		}
 	}
+	mode = strings.ToLower(strings.TrimSpace(mode))
 	b.v.Store(procRuleSet{
 		entries:   entries,
 		system:    sys,
-		whitelist: strings.EqualFold(strings.TrimSpace(mode), "whitelist"),
+		whitelist: mode == "whitelist",
+		open:      mode == "open",
 	})
 }
 
@@ -302,6 +306,7 @@ type procMatcher struct {
 	want      map[string]bool
 	keywords  []string
 	whitelist bool
+	open      bool
 	system    map[string]bool
 }
 
@@ -310,6 +315,7 @@ func (r procRuleSet) matcher() procMatcher {
 	mp := procMatcher{
 		want:      make(map[string]bool, len(r.entries)),
 		whitelist: r.whitelist,
+		open:      r.open,
 		system:    r.system,
 	}
 	for _, n := range r.entries {
@@ -325,8 +331,12 @@ func (r procRuleSet) matcher() procMatcher {
 }
 
 // decide 判断某个进程名（小写）是否应被结束，返回是否结束与原因。
-// 黑名单模式：命中名单条目才结束；白名单模式：未命中且不在系统进程列表内才结束（系统进程默认放行）。
+// 黑名单模式：命中名单条目才结束；白名单模式：未命中且不在系统进程列表内才结束（系统进程默认放行）；
+// 开放模式：不结束任何进程。
 func (mp procMatcher) decide(name string) (bool, string) {
+	if mp.open {
+		return false, ""
+	}
 	hit := mp.want[name]
 	if !hit {
 		for _, kw := range mp.keywords {
@@ -350,6 +360,9 @@ func (mp procMatcher) decide(name string) (bool, string) {
 
 func (m *ProcessMonitor) enforceOnce() {
 	rule := m.blacklist.Rules()
+	if rule.open {
+		return // 开放模式：全部放行，不结束任何进程
+	}
 	if len(rule.entries) == 0 && !rule.whitelist {
 		return // 黑名单为空：不封禁任何进程
 	}

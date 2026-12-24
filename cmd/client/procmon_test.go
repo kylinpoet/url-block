@@ -60,3 +60,19 @@ func TestProcMatcherWhitelist(t *testing.T) {
 		t.Error("未知模式应回落黑名单")
 	}
 }
+
+// TestProcMatcherOpen 验证开放模式：任何进程都不结束（名单与系统列表仅作展示）。
+func TestProcMatcherOpen(t *testing.T) {
+	b := newProcBlacklist()
+	b.Set([]string{"chrome.exe", "kw:game"}, "open", []string{"svchost.exe"})
+	r := b.Rules()
+	if !r.open || r.whitelist {
+		t.Fatalf("应为开放模式，实际 open=%v whitelist=%v", r.open, r.whitelist)
+	}
+	mp := r.matcher()
+	for _, name := range []string{"chrome.exe", "mygame.exe", "firefox.exe", "svchost.exe"} {
+		if got, reason := mp.decide(name); got {
+			t.Errorf("开放模式 decide(%q) 不应结束，实际 %v（%s）", name, got, reason)
+		}
+	}
+}

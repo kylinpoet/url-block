@@ -63,7 +63,14 @@ func (t *VisitTracker) SetServerURL(u string) {
 }
 
 // Add 记录一次访问。browser 为 chrome / edge / web；无效或本机地址会被忽略。
-func (t *VisitTracker) Add(rawURL, browser string) {
+// count=false 表示只刷新"最近访问时间"、不累加访问次数：学生停留在同一页面时，
+// 管理页「最近访问」仍应显示为刚刚（否则会一直停在打开页面的那一刻）。
+func (t *VisitTracker) Add(rawURL, browser string) { t.add(rawURL, browser, true) }
+
+// Touch 只刷新一条记录的最近访问时间（不累加次数），用于学生停留在同一页面的场景。
+func (t *VisitTracker) Touch(rawURL, browser string) { t.add(rawURL, browser, false) }
+
+func (t *VisitTracker) add(rawURL, browser string, count bool) {
 	u := normalizeVisitURL(rawURL)
 	if u == "" {
 		return
@@ -75,7 +82,9 @@ func (t *VisitTracker) Add(rawURL, browser string) {
 		return
 	}
 	if e, ok := t.visits[u]; ok {
-		e.Count++
+		if count {
+			e.Count++
+		}
 		e.Last = now
 		if browser != "" && browser != "web" {
 			e.Browser = browser

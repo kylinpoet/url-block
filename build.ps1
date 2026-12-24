@@ -22,7 +22,8 @@ if ($LASTEXITCODE -ne 0) { Write-Error "服务端编译失败"; exit 1 }
 
 # 客户端：-H windowsgui 隐藏控制台窗口，静默常驻
 Write-Host "[2/2] 编译客户端 urlblock-client.exe ..."
-go build -trimpath -ldflags "$ldBase -H windowsgui" -o urlblock-client.exe ./cmd/client
+$ldClient = "$ldBase -X url-block/internal/version.ClientStamp=urlblock-client-version=$Version -H windowsgui"
+go build -trimpath -ldflags "$ldClient" -o urlblock-client.exe ./cmd/client
 if ($LASTEXITCODE -ne 0) { Write-Error "客户端编译失败"; exit 1 }
 
 Write-Host "=== 完成 ===" -ForegroundColor Green

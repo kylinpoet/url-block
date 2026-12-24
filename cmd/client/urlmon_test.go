@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestVisitTrackerIgnoreKeywords(t *testing.T) {
 	tr := NewVisitTracker("http://127.0.0.1:1", "stu-test")
@@ -29,5 +32,32 @@ func TestVisitTrackerIgnoreKeywords(t *testing.T) {
 	tr.SetIgnoreKeywords([]string{"search", "游戏"})
 	if n := len(tr.visits); n != 1 {
 		t.Fatalf("路径/中文关键字应过滤 2 条，实际剩 %d 条", n)
+	}
+}
+
+// 学生停留在同一页面时，访问次数不应累加，但「最近访问时间」要刷新
+func TestVisitTrackerTouchKeepsCount(t *testing.T) {
+	tr := NewVisitTracker("http://127.0.0.1:1", "stu-touch")
+	tr.Add("https://www.bilibili.com/video/BV1", "chrome")
+	e := tr.visits["https://www.bilibili.com/video/BV1"]
+	if e == nil || e.Count != 1 {
+		t.Fatalf("首次访问应计 1 次，实际 %+v", e)
+	}
+	first := e.Last
+
+	tr.Touch("https://www.bilibili.com/video/BV1", "chrome")
+	e = tr.visits["https://www.bilibili.com/video/BV1"]
+	if e.Count != 1 {
+		t.Fatalf("Touch 不应累加访问次数，实际 %d", e.Count)
+	}
+	if e.Last.Before(first) {
+		t.Fatal("Touch 后最近访问时间不应倒退")
+	}
+	// 时间精度有限，等待后再次 Touch 才能确保时间确实前移
+	time.Sleep(5 * time.Millisecond)
+	tr.Touch("https://www.bilibili.com/video/BV1", "chrome")
+	e = tr.visits["https://www.bilibili.com/video/BV1"]
+	if !e.Last.After(first) {
+		t.Fatal("Touch 应刷新最近访问时间")
 	}
 }

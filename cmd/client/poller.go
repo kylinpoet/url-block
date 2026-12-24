@@ -300,6 +300,10 @@ func (p *Poller) pollOnce(wait bool) (bool, error) {
 	for _, line := range payload.Rules {
 		newRules = append(newRules, rules.NewRule(line))
 	}
+	// 开放模式（全部放行）：客户端清空两份名单，任何网址都不拦截。
+	if payload.RuleMode == "open" {
+		newRules = nil
+	}
 	p.store.Replace(newRules, payload.RuleMode, payload.Version)
 	if payload.Version != localVer {
 		log.Printf("[客户端] 规则已更新至 v%d，共 %d 条，名单模式 %s，管控模式 %s", payload.Version, len(newRules), payload.RuleMode, payload.Mode)

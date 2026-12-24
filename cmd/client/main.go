@@ -43,7 +43,12 @@ const (
 	envProxy  = "URLBLOCK_PROXY"
 )
 
+// clientVersionStamp 引用版本戳变量，确保 build.ps1 通过 -ldflags 注入的
+// "urlblock-client-version=<版本>" 标记保留在客户端可执行文件里（服务端据此识别安装包真实版本）。
+var clientVersionStamp = version.ClientStamp
+
 func main() {
+	_ = clientVersionStamp
 	log.SetFlags(log.LstdFlags)
 
 	// 工作进程（由看门狗拉起）：直接干活，不做互斥清理。

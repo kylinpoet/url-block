@@ -250,3 +250,65 @@ func TestProcessMode(t *testing.T) {
 		t.Fatalf("旧文件名单加载失败: %v", bl)
 	}
 }
+
+// 进程名单条目支持取消勾选（停用）：保留在名单里但不下发（不拦截），重新勾选恢复，并持久化。
+func TestProcessBlacklistDisabledEntries(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "processes.json")
+	r := NewProcessRegistry()
+	r.SetFile(file)
+	r.UpdateBlacklist("add", []string{"chrome.exe", "game.exe", "kw:teach"})
+
+	// 取消勾选 game.exe（名称自动归一化）
+	list, disabled, rejected := r.SetDisabled("disable", []string{"Game"})
+	if len(rejected) != 0 {
+		t.Fatalf("unexpected rejected: %v", rejected)
+	}
+	if len(list) != 3 || len(disabled) != 1 || disabled[0] != "game.exe" {
+		t.Fatalf("disable 后 list=%v disabled=%v", list, disabled)
+	}
+	// Active 不应包含 game.exe，仍包含 chrome.exe 与 kw:teach
+	active := r.ActiveBlacklist()
+	if containsStr(active, "game.exe") || !containsStr(active, "chrome.exe") || !containsStr(active, "kw:teach") || len(active) != 2 {
+		t.Fatalf("ActiveBlacklist = %v", active)
+	}
+	// 新加入的条目默认启用
+	r.UpdateBlacklist("add", []string{"bad.exe"})
+	if !containsStr(r.ActiveBlacklist(), "bad.exe") {
+		t.Fatalf("新增条目应默认启用: %v", r.ActiveBlacklist())
+	}
+
+	// 持久化：重新加载后停用状态保留，Active 仍不含 game.exe
+	r2 := NewProcessRegistry()
+	r2.SetFile(file)
+	if d := r2.DisabledList(); len(d) != 1 || d[0] != "game.exe" {
+		t.Fatalf("disabled 未持久化: %v", d)
+	}
+	if containsStr(r2.ActiveBlacklist(), "game.exe") {
+		t.Fatalf("重新加载后 game.exe 仍应为停用: %v", r2.ActiveBlacklist())
+	}
+	// 重新勾选恢复
+	r2.SetDisabled("enable", []string{"game.exe"})
+	if d := r2.DisabledList(); len(d) != 0 || !containsStr(r2.ActiveBlacklist(), "game.exe") {
+		t.Fatalf("enable 后应恢复: active=%v disabled=%v", r2.ActiveBlacklist(), r2.DisabledList())
+	}
+	// 移出名单时顺带清理停用记录；不在名单中的条目无法停用
+	r2.SetDisabled("disable", []string{"game.exe"})
+	r2.UpdateBlacklist("remove", []string{"game.exe"})
+	if d := r2.DisabledList(); len(d) != 0 {
+		t.Fatalf("移出后停用记录应清理: %v", d)
+	}
+	if _, _, rej := r2.SetDisabled("disable", []string{"notinlist.exe"}); len(rej) != 1 {
+		t.Fatalf("不在名单中的条目应被拒绝: %v", rej)
+	}
+
+	// 旧版文件（无 disabled 字段）全部条目照常生效
+	if err := os.WriteFile(file, []byte(`{"mode":"blacklist","blacklist":["game.exe","chrome.exe"]}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	r3 := NewProcessRegistry()
+	r3.SetFile(file)
+	if len(r3.DisabledList()) != 0 || len(r3.ActiveBlacklist()) != 2 {
+		t.Fatalf("旧文件应全部启用: active=%v disabled=%v", r3.ActiveBlacklist(), r3.DisabledList())
+	}
+}

@@ -296,7 +296,8 @@ func normalizeBrowserURL(raw string) string {
 }
 
 // runBrowserScanLoop 周期扫描 Chrome / Edge 地址栏并写入访问记录（阻塞，建议放 goroutine）。
-// 只有窗口地址栏发生变化（新开页面 / 跳转）才记一次访问，避免停留同一页面时每轮扫描重复累加次数。
+// 只有窗口地址栏发生变化（新开页面 / 跳转）才记一次访问（累加次数），避免停留同一页面时每轮扫描重复累加；
+// 地址栏未变化时仍刷新该记录的"最近访问时间"，保证管理页的「最近访问」反映学生此刻正在看的页面。
 func runBrowserScanLoop(tracker *VisitTracker) {
 	if tracker == nil {
 		return
@@ -317,7 +318,9 @@ func runBrowserScanLoop(tracker *VisitTracker) {
 		cur := make(map[uintptr]string)
 		for _, t := range sess.scan() {
 			cur[t.HWND] = t.URL
-			if prev[t.HWND] != t.URL {
+			if prev[t.HWND] == t.URL {
+				tracker.Touch(t.URL, t.Browser)
+			} else {
 				tracker.Add(t.URL, t.Browser)
 			}
 		}

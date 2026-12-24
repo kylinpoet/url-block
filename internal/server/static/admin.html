@@ -5,551 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>网址管控 · 教师管理端</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E7A63'/%3E%3Cpath d='M16 6l8 3.5V17c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V9.5L16 6z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M12 16l3 3 5-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<style>
-:root {
-  --bg: #F2F5F4;
-  --surface: #FFFFFF;
-  --surface-2: #F8FAF9;
-  --line: #E3E9E6;
-  --line-strong: #CDD8D3;
-  --ink: #12201C;
-  --ink-2: #3B4C46;
-  --muted: #6A7B75;
-  --accent: #0E7A63;
-  --accent-2: #0A5E4C;
-  --accent-soft: #E7F3EF;
-  --accent-line: #BFDDD3;
-  --danger: #C23E3E;
-  --danger-soft: #FBECEC;
-  --warn: #A2670F;
-  --warn-soft: #FBF2E2;
-  --ok: #1C8A58;
-  --ok-soft: #E6F4EC;
-  --radius: 14px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(16, 32, 26, .04), 0 10px 28px -22px rgba(16, 32, 26, .35);
-  --mono: "Cascadia Mono", "Consolas", "SFMono-Regular", monospace;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { height: 100%; }
-body {
-  font-family: -apple-system, "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 14px;
-  -webkit-font-smoothing: antialiased;
-}
-button, input, select, textarea { font-family: inherit; }
-button { cursor: pointer; }
-a { color: var(--accent); text-decoration: none; }
-::selection { background: var(--accent-line); }
-
-/* ============ 布局 ============ */
-.app { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; }
-.sidebar {
-  position: sticky; top: 0; height: 100vh;
-  background: #0F211C; color: #C9D8D2;
-  display: flex; flex-direction: column;
-  padding: 18px 12px 14px;
-}
-.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
-.brand-mark {
-  width: 32px; height: 32px; border-radius: 9px;
-  background: linear-gradient(145deg, #1C9C80, #0B6A56);
-  display: grid; place-items: center; color: #fff; flex: none;
-}
-.brand-mark svg { width: 18px; height: 18px; }
-.brand-name { font-size: 14.5px; font-weight: 600; color: #fff; letter-spacing: .2px; line-height: 1.2; }
-.brand-sub { font-size: 11px; color: #7E958D; margin-top: 2px; }
-.nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
-.nav-label { font-size: 11px; color: #6B837B; padding: 12px 10px 6px; letter-spacing: .06em; }
-.nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 10px; border-radius: 8px; border: none; background: transparent;
-  color: #B9CCC5; font-size: 13.5px; text-align: left; width: 100%;
-  transition: background .14s, color .14s;
-}
-.nav-item svg { width: 16px; height: 16px; flex: none; opacity: .85; }
-.nav-item:hover { background: rgba(255, 255, 255, .06); color: #fff; }
-.nav-item.active { background: #15755F; color: #fff; font-weight: 500; }
-.nav-item.active svg { opacity: 1; }
-.nav-item .nav-badge {
-  margin-left: auto; font-size: 11px; background: rgba(255, 255, 255, .14);
-  padding: 1px 7px; border-radius: 999px; color: #DDEAE5;
-}
-.side-foot { border-top: 1px solid rgba(255, 255, 255, .08); padding: 12px 6px 0; display: flex; flex-direction: column; gap: 8px; }
-.side-status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #93AAA2; padding: 0 4px; }
-.side-status b { color: #E6F0EC; font-weight: 500; }
-.side-logout {
-  border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: #C9D8D2;
-  padding: 6px 10px; border-radius: 8px; font-size: 12.5px;
-}
-.side-logout:hover { background: rgba(255, 255, 255, .08); color: #fff; }
-
-.main { min-width: 0; display: flex; flex-direction: column; }
-.topbar {
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
-  padding: 26px 32px 18px;
-}
-.topbar h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
-.topbar .sub { font-size: 13px; color: var(--muted); margin-top: 5px; }
-.top-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.content { padding: 0 32px 40px; max-width: 1400px; width: 100%; }
-.view { display: none; }
-.view.active { display: block; }
-
-/* ============ 通用组件 ============ */
-.card {
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 18px;
-  overflow: hidden;
-}
-.card-head {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 15px 20px; border-bottom: 1px solid var(--line);
-}
-.card-head h2 { font-size: 14.5px; font-weight: 600; }
-.card-head .desc { font-size: 12.5px; color: var(--muted); }
-.card-head .sp { flex: 1; }
-.card-body { padding: 18px 20px; }
-.card-body.tight { padding: 0; }
-.card-foot { padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface-2); }
-
-.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
-.grid-2 > .card { display: flex; flex-direction: column; }
-.grid-2 > .card > .card-foot { margin-top: auto; }
-.grid-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-.stat {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 16px 18px; box-shadow: var(--shadow);
-}
-.stat .label { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-.stat .value { font-size: 26px; font-weight: 650; margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.stat .value small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 3px; }
-.stat .foot { font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 34px; padding: 0 14px; border-radius: var(--radius-sm);
-  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
-  font-size: 13px; font-weight: 500; white-space: nowrap;
-  transition: background .14s, border-color .14s, color .14s, transform .06s;
-}
-.btn:hover { border-color: var(--accent); color: var(--accent-2); }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
-.btn.danger { color: var(--danger); border-color: #E6C6C6; background: #fff; }
-.btn.danger:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
-.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
-.btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
-.btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
-.btn.xs { height: 24px; padding: 0 8px; font-size: 11.5px; border-radius: 6px; }
-
-.input, .select {
-  height: 34px; padding: 0 10px; border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm); background: #fff; font-size: 13px; color: var(--ink);
-  outline: none; transition: border-color .14s, box-shadow .14s; min-width: 0;
-}
-.input:focus, .select:focus, textarea:focus {
-  border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14, 122, 99, .13);
-}
-.select { padding-right: 26px; appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236A7B75' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 9px center;
-}
-textarea.input { height: auto; padding: 10px 12px; line-height: 1.7; resize: vertical; }
-textarea.mono { font-family: var(--mono); font-size: 13px; }
-.input.sm, .select.sm { height: 30px; font-size: 12.5px; padding-left: 8px; }
-input[type="search"] { -webkit-appearance: none; }
-
-.badge {
-  display: inline-flex; align-items: center; gap: 4px;
-  height: 20px; padding: 0 8px; border-radius: 999px;
-  font-size: 11.5px; font-weight: 500; white-space: nowrap;
-  background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line);
-}
-.badge.accent { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
-.badge.ok { background: var(--ok-soft); color: var(--ok); border-color: #BDE3CE; }
-.badge.warn { background: var(--warn-soft); color: var(--warn); border-color: #EBD4AC; }
-.badge.danger { background: var(--danger-soft); color: var(--danger); border-color: #EDCACA; }
-.badge.muted { color: var(--muted); }
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; flex: none; }
-.dot.on { background: #1FA36B; box-shadow: 0 0 0 3px rgba(31, 163, 107, .15); }
-.dot.off { background: #B9C4BF; }
-
-.hint { font-size: 12.5px; color: var(--muted); line-height: 1.85; }
-.hint code, code.inline {
-  background: #EEF3F1; border: 1px solid #E1E9E5; padding: 1px 6px; border-radius: 5px;
-  font-family: var(--mono); font-size: 12px; color: var(--accent-2);
-}
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.toolbar label { font-size: 12.5px; color: var(--muted); }
-.toolbar .sp { flex: 1; }
-.toolbar .sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
-.quick-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
-.quick-links .btn { width: 100%; }
-.toolbar-box {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  padding: 10px 14px; border-radius: 10px; background: var(--surface-2);
-  border: 1px solid var(--line); margin-bottom: 12px; font-size: 13px;
-}
-.toolbar-box label { font-size: 12.5px; color: var(--muted); }
-
-.seg { display: inline-flex; background: #E9EFEC; border-radius: 9px; padding: 3px; gap: 2px; }
-.seg button {
-  border: none; background: transparent; padding: 5px 12px; border-radius: 7px;
-  font-size: 12.5px; color: var(--ink-2); font-weight: 500;
-}
-.seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
-
-.bulkbar {
-  display: none; align-items: center; flex-wrap: wrap; gap: 8px;
-  padding: 9px 12px; margin-bottom: 12px; border-radius: 10px;
-  background: var(--accent-soft); border: 1px solid var(--accent-line);
-  font-size: 13px; position: sticky; top: 8px; z-index: 20;
-}
-.bulkbar.show { display: flex; }
-.bulkbar .cnt { font-weight: 600; color: var(--accent-2); }
-.bulkbar .sp { flex: 1; }
-.bulkbar .btn { height: 28px; padding: 0 10px; font-size: 12.5px; background: #fff; }
-
-.table-wrap { overflow-x: auto; }
-table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
-.tbl th, .tbl td {
-  padding: 9px 12px; text-align: left; vertical-align: middle;
-  border-bottom: 1px solid var(--line); white-space: nowrap;
-}
-.tbl th {
-  font-size: 12px; font-weight: 500; color: var(--muted);
-  background: var(--surface-2); position: sticky; top: 0; z-index: 2;
-}
-.tbl th.sortable { cursor: pointer; user-select: none; }
-.tbl th.sortable:hover { color: var(--accent-2); }
-.tbl th.sortable.active { color: var(--accent-2); }
-.tbl td.ellip { overflow: hidden; text-overflow: ellipsis; }
-.tbl tbody tr:hover { background: #FAFCFB; }
-.tbl tbody tr.sel-row { background: #F0F8F5; }
-.tbl .empty { text-align: center; color: var(--muted); padding: 34px 12px; }
-.tbl .id-cell { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
-.tbl .col-chk { width: 38px; text-align: center; padding-left: 14px; padding-right: 6px; }
-.chk { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
-.tbl .ops { display: flex; gap: 4px; justify-content: flex-end; }
-.tbl td.right, .tbl th.right { text-align: right; }
-.cell-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-.mode-sel { height: 28px; padding: 0 22px 0 8px; font-size: 12.5px; border-radius: 7px; }
-
-.pager {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-  padding: 10px 14px; font-size: 12.5px; color: var(--muted);
-}
-.pager .sp { flex: 1; }
-.pager .pages { display: flex; gap: 4px; }
-.pager button {
-  height: 28px; min-width: 28px; padding: 0 9px; border-radius: 7px;
-  border: 1px solid var(--line-strong); background: #fff; font-size: 12.5px; color: var(--ink-2);
-}
-.pager button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-2); }
-.pager button:disabled { opacity: .4; cursor: not-allowed; }
-.pager button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.pager .select { height: 28px; font-size: 12.5px; }
-
-.empty-state { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13px; }
-.empty-state b { display: block; color: var(--ink-2); font-size: 14px; margin-bottom: 4px; font-weight: 500; }
-
-/* 表单行 */
-.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.field > label { font-size: 12.5px; color: var(--muted); }
-.row-inline { display: flex; gap: 8px; align-items: center; }
-.row-inline .input { flex: 1; }
-
-/* 规则编辑 */
-.rules-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.rule-editor { min-height: 420px; font-family: var(--mono); font-size: 13px; line-height: 1.75; }
-.dirty-tag { color: var(--warn); font-size: 12.5px; display: none; }
-.picker-list { display: flex; flex-direction: column; max-height: 440px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
-.picker-item {
-  display: flex; align-items: center; gap: 9px; padding: 8px 11px;
-  border-bottom: 1px solid var(--line); font-size: 12.5px;
-}
-.picker-item:last-child { border-bottom: none; }
-.picker-item:hover { background: var(--surface-2); }
-.picker-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; }
-.picker-meta { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-
-/* 进程 / 网址 页面 */
-.tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.proc-tag {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 6px 5px 11px; border-radius: 999px; font-size: 12.5px;
-  background: var(--danger-soft); border: 1px solid #EDCACA; color: #8E2B2B;
-  font-family: var(--mono);
-}
-.proc-tag button {
-  border: none; background: transparent; color: #8E2B2B; width: 18px; height: 18px;
-  border-radius: 50%; display: grid; place-items: center; font-size: 14px; line-height: 1;
-}
-.proc-tag button:hover { background: rgba(194, 62, 62, .15); }
-
-/* 系统进程清单（一行一个，滚动显示） */
-.sys-list { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; max-height: 288px; overflow-y: auto; }
-.sys-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
-.sys-row:last-child { border-bottom: none; }
-.sys-row:hover { background: var(--surface-2); }
-.sys-row .ord { width: 30px; flex: none; text-align: right; color: var(--muted); font-size: 11.5px; }
-.sys-row .nm { flex: 1; min-width: 0; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sys-empty { padding: 22px 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
-.url-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; }
-.browser-tag { font-size: 11.5px; padding: 1px 7px; border-radius: 6px; font-weight: 500; }
-.browser-tag.chrome { background: #EAF3FD; color: #1B63B8; }
-.browser-tag.edge { background: #E6F4F1; color: #0B7A63; }
-.browser-tag.web { background: #F1F0F5; color: #5B5680; }
-
-/* 电源 / 子区块 */
-details.panel { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; background: #fff; }
-details.panel > summary {
-  cursor: pointer; padding: 12px 16px; font-size: 13.5px; font-weight: 500;
-  list-style: none; display: flex; align-items: center; gap: 8px;
-}
-details.panel > summary::-webkit-details-marker { display: none; }
-details.panel > summary::before {
-  content: ""; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
-  transform: rotate(-45deg); transition: transform .15s; margin-right: 2px;
-}
-details.panel[open] > summary::before { transform: rotate(45deg); }
-details.panel .panel-body { padding: 4px 16px 16px; border-top: 1px solid var(--line); padding-top: 14px; }
-.power-result { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
-.power-item {
-  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-  font-size: 12.5px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
-}
-.power-item.ok { background: var(--ok-soft); border-color: #BDE3CE; }
-.power-item.err { background: var(--danger-soft); border-color: #EDCACA; }
-.power-item .nm { font-weight: 600; }
-.power-item .mac { font-family: var(--mono); }
-.mac-in { width: 150px; height: 28px; padding: 0 8px; font-size: 12px; font-family: var(--mono); border: 1px solid var(--line-strong); border-radius: 6px; }
-
-/* 机房布局 */
-.layout-group { margin-bottom: 20px; }
-.layout-group-title { font-size: 13px; font-weight: 600; margin-bottom: 9px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.layout-group-title span { font-weight: 400; font-size: 12px; color: var(--muted); }
-.layout-scroll { overflow-x: auto; padding-bottom: 6px; }
-.seat-grid { display: grid; gap: 7px; margin-bottom: 12px; }
-.seat {
-  border: 1px solid var(--line); border-radius: 10px; background: #fff;
-  padding: 6px 8px; font-size: 12px; min-height: 78px;
-  display: flex; flex-direction: column; gap: 2px; overflow: hidden;
-  transition: border-color .12s, background .12s, box-shadow .12s;
-}
-.seat.sel { border-color: var(--accent); background: var(--accent-soft); }
-.seat.empty { border-style: dashed; background: #FAFCFB; color: #B7C4BE; align-items: center; justify-content: center; font-size: 11px; min-height: 48px; }
-.seat.draggable { cursor: grab; }
-.seat.dragging { opacity: .4; }
-.seat.drop-target { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px rgba(14, 122, 99, .18); }
-.seat.drop-bad { border-color: var(--danger); background: var(--danger-soft); }
-.seat-top { display: flex; align-items: center; gap: 4px; }
-.seat-no { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-.seat-name { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat-ops { display: flex; gap: 4px; margin-top: auto; padding-top: 3px; }
-.seat-ops .btn { height: 20px; padding: 0 6px; font-size: 11px; border-radius: 5px; }
-.pending-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.pending-item {
-  display: flex; align-items: center; gap: 6px; font-size: 12.5px;
-  padding: 5px 10px; border: 1px dashed var(--line-strong); border-radius: 8px; background: var(--surface-2);
-}
-.seat-meta { color: var(--muted); font-size: 11.5px; }
-
-/* 执行记录 */
-.exec-list { display: flex; flex-direction: column; gap: 10px; }
-.exec-task { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
-.exec-head {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 11px 14px; background: var(--surface-2); font-size: 12.5px; cursor: pointer; user-select: none;
-}
-.exec-head:hover { background: #F1F5F3; }
-.exec-head .caret { width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; flex: none; }
-.exec-task.open .exec-head .caret { transform: rotate(45deg); }
-.exec-head .t { font-weight: 600; font-size: 13px; }
-.exec-head .sp { flex: 1; }
-.exec-head .meta { color: var(--muted); }
-.exec-body { display: none; border-top: 1px solid var(--line); }
-.exec-task.open .exec-body { display: block; }
-.exec-target { border-bottom: 1px solid var(--line); padding: 10px 14px; }
-.exec-target:last-child { border-bottom: none; }
-.exec-target-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12.5px; }
-.exec-target-head b { font-weight: 600; }
-.exec-cmd { padding: 6px 0 2px; }
-.exec-cmd .ct { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-all; color: var(--ink); }
-.exec-cmd .meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-.exec-out {
-  margin-top: 6px; background: #0F1B18; color: #D6E4DF; border-radius: 8px;
-  padding: 9px 11px; font-family: var(--mono); font-size: 12px; line-height: 1.6;
-  white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;
-}
-.exec-pager { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 12px; color: var(--muted); border-top: 1px dashed var(--line); }
-.exec-pager .sp { flex: 1; }
-
-/* 弹层 / 提示 */
-.toast {
-  position: fixed; top: 20px; right: 24px; z-index: 300;
-  background: #12201C; color: #fff; padding: 10px 16px; border-radius: 10px;
-  font-size: 13px; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .35);
-  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .2s, transform .2s;
-  max-width: 420px;
-}
-.toast.show { opacity: 1; transform: translateY(0); }
-.toast.ok { background: #14795F; }
-.toast.err { background: #B23737; }
-
-.mask {
-  position: fixed; inset: 0; z-index: 400; background: rgba(11, 24, 20, .55);
-  display: none; align-items: center; justify-content: center; padding: 20px;
-}
-.mask.show { display: flex; }
-.modal {
-  background: #fff; border-radius: 16px; padding: 24px; width: 360px; max-width: 100%;
-  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .4);
-}
-.modal h3 { font-size: 16.5px; font-weight: 600; margin-bottom: 6px; }
-.modal .sub { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
-.modal .err { color: var(--danger); font-size: 12.5px; min-height: 18px; margin-top: 8px; }
-
-.split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
-.split-left, .split-right { min-width: 0; }
-.master-search { width: 100%; margin-bottom: 10px; }
-.master-list { border: 1px solid var(--line); border-radius: 10px; max-height: 560px; overflow-y: auto; background: #fff; }
-.master-item {
-  display: flex; align-items: center; gap: 8px; padding: 9px 12px;
-  border-bottom: 1px solid var(--line); cursor: pointer; transition: background .12s;
-}
-.master-item:last-child { border-bottom: none; }
-.master-item:hover { background: var(--surface-2); }
-.master-item.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-.master-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
-.master-name.mono { font-family: var(--mono); font-size: 12.5px; }
-.master-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
-.master-item.active .master-meta { color: var(--accent-2); }
-.master-empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
-.detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; min-height: 30px; }
-.detail-title { font-size: 15px; font-weight: 600; }
-.detail-title.mono { font-family: var(--mono); font-size: 14px; }
-.detail-head .sp { flex: 1; }
-@media (max-width: 1080px) {
-  .split { grid-template-columns: 1fr; }
-  .master-list { max-height: 260px; }
-}
-
-.restrict-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.restrict-item {
-  display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px;
-  border: 1px solid var(--line); border-radius: 12px; background: #fff;
-  transition: border-color .15s, background .15s, box-shadow .15s; cursor: pointer;
-}
-.restrict-item:hover { border-color: var(--accent-line); }
-.restrict-item.on { border-color: var(--accent-line); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-.restrict-item .txt { flex: 1; min-width: 0; }
-.restrict-item .ttl { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.restrict-item .dsc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.65; }
-.switch { position: relative; width: 38px; height: 22px; flex: none; margin-top: 1px; display: inline-block; }
-.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-.switch span {
-  position: absolute; inset: 0; background: #CBD6D1; border-radius: 999px;
-  transition: background .15s; cursor: pointer;
-}
-.switch span::before {
-  content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
-  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
-  transition: transform .15s;
-}
-.switch input:checked + span { background: var(--accent); }
-.switch input:checked + span::before { transform: translateX(16px); }
-.switch input:disabled + span { opacity: .6; cursor: wait; }
-
-/* 远程桌面图像监测 */
-.screen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.screen-card {
-  border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff;
-  cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s;
-}
-.screen-card:hover { border-color: var(--accent); box-shadow: 0 8px 20px -12px rgba(14, 122, 99, .45); transform: translateY(-1px); }
-.screen-thumb {
-  position: relative; aspect-ratio: 16 / 9; background: #0F1B18;
-  display: grid; place-items: center; color: #6F8880; font-size: 12px; overflow: hidden;
-}
-.screen-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.screen-thumb .ph { font-size: 12px; color: #9FB3AC; }
-.screen-live {
-  position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 5px;
-  padding: 2px 8px; border-radius: 999px; background: rgba(10, 20, 17, .62);
-  color: #fff; font-size: 11px; backdrop-filter: blur(4px);
-}
-.screen-live .dot { margin: 0; }
-.screen-live.waiting .dot { background: #E0A030; box-shadow: none; }
-.screen-meta { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 12.5px; border-top: 1px solid var(--line); }
-.screen-meta .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.screen-meta .sp { flex: 1; }
-.screen-meta .ts { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
-.modal.screen-modal { width: min(1120px, 94vw); padding: 14px; }
-.screen-modal .mh { display: flex; align-items: center; gap: 10px; padding: 2px 4px 12px; font-size: 13.5px; }
-.screen-modal .mh .sp { flex: 1; }
-.screen-modal .mh .ts { color: var(--muted); font-size: 12px; }
-.screen-modal .big { background: #0F1B18; border-radius: 10px; min-height: 240px; display: grid; place-items: center; overflow: hidden; }
-.screen-modal .big img { width: 100%; max-height: 78vh; object-fit: contain; display: block; }
-.screen-modal .big .ph { color: #6F8880; font-size: 13px; padding: 60px 0; }
-.ctrl-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 4px 10px; }
-.ctrl-bar .sp { flex: 1; }
-.ctrl-warn {
-  margin: 0 4px 10px; padding: 8px 10px; border-radius: var(--radius-sm);
-  background: var(--warn-soft); border: 1px solid #EAD3A8; color: var(--warn);
-  font-size: 12.5px; line-height: 1.65;
-}
-.screen-modal .big.controlling { outline: 2px solid var(--accent); outline-offset: -2px; cursor: crosshair; user-select: none; }
-.screen-modal .big.controlling img { user-select: none; -webkit-user-drag: none; }
-body.scr-controlling { user-select: none; }
-/* 全屏观看 / 全屏控制 */
-.modal.screen-modal { display: flex; flex-direction: column; }
-.modal.screen-modal:fullscreen,
-.modal.screen-modal.fs {
-  width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border-radius: 0;
-  background: #0C1614; color: #E8F1EE; padding: 10px 14px; display: flex; flex-direction: column; overflow: hidden;
-}
-.modal.screen-modal:fullscreen .mh,
-.modal.screen-modal.fs .mh { color: #E8F1EE; flex: none; }
-.modal.screen-modal:fullscreen .mh .ts,
-.modal.screen-modal.fs .mh .ts,
-.modal.screen-modal:fullscreen .ctrl-bar .hint,
-.modal.screen-modal.fs .ctrl-bar .hint { color: #9FB5AE; }
-.modal.screen-modal:fullscreen .ctrl-bar,
-.modal.screen-modal.fs .ctrl-bar,
-.modal.screen-modal:fullscreen .ctrl-warn,
-.modal.screen-modal.fs .ctrl-warn { flex: none; }
-.modal.screen-modal:fullscreen .big,
-.modal.screen-modal.fs .big {
-  flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center;
-}
-.modal.screen-modal:fullscreen .big img,
-.modal.screen-modal.fs .big img { width: 100%; height: 100%; max-height: none; object-fit: contain; }
-
-@media (max-width: 1080px) {
-  .grid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rules-layout { grid-template-columns: 1fr; }
-  .grid-2 { grid-template-columns: 1fr; }
-  .restrict-grid { grid-template-columns: 1fr; }
-}
-@media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; flex-direction: row; align-items: center; padding: 10px 12px; gap: 8px; overflow-x: auto; }
-  .brand { padding: 0 8px 0 0; }
-  .brand-sub { display: none; }
-  .nav { flex-direction: row; flex: 1; }
-  .nav-label, .side-foot { display: none; }
-  .nav-item { white-space: nowrap; }
-  .topbar { padding: 18px 16px 12px; flex-direction: column; align-items: flex-start; }
-  .content { padding: 0 16px 32px; }
-  .grid-stats { grid-template-columns: 1fr 1fr; }
-}
-</style>
+<link rel="stylesheet" href="admin.css?v=__BUILD_VERSION__">
 </head>
 <body>
 <div class="app">
@@ -581,10 +37,6 @@ body.scr-controlling { user-select: none; }
       <button class="nav-item" data-view="students">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
         学生机管理 <span class="nav-badge" id="navStuCount">0</span>
-      </button>
-      <button class="nav-item" data-view="screens">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M8 9.5l2.2 2.2L14 8"/></svg>
-        屏幕监测
       </button>
       <button class="nav-item" data-view="restrict">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><path d="M12 14v3"/></svg>
@@ -630,6 +82,7 @@ body.scr-controlling { user-select: none; }
     <div class="content">
       <!-- ==================== 概览 ==================== -->
       <section class="view" id="view-overview">
+        <div class="policy-strip" id="policyStripOverview"></div>
         <div class="grid-stats">
           <div class="stat">
             <div class="label">在线学生机</div>
@@ -691,7 +144,7 @@ body.scr-controlling { user-select: none; }
                 <button class="btn" type="button" data-goto="urls">网页访问监控</button>
                 <button class="btn" type="button" data-goto="commands">批量命令</button>
                 <button class="btn" type="button" data-goto="exec">执行记录</button>
-                <button class="btn" type="button" data-goto="screens">屏幕监测</button>
+                <button class="btn" type="button" data-goto="grid">机房布局 · 屏幕监测</button>
                 <button class="btn" type="button" data-goto="restrict">机房封禁</button>
               </div>
               <div class="hint" style="margin-top:16px;">
@@ -719,23 +172,38 @@ body.scr-controlling { user-select: none; }
               <div class="toolbar-box" style="margin-bottom:10px;">
                 <label>名单模式</label>
                 <div class="seg" id="ruleModeSeg">
+                  <button type="button" data-mode="open" title="全部放行：不拦截任何网址（名单保留，切回后恢复生效）">全部开放</button>
                   <button type="button" data-mode="blacklist" class="on">黑名单模式</button>
                   <button type="button" data-mode="whitelist">白名单模式</button>
                 </div>
                 <span class="hint" id="ruleModeHint">拦截列表内网址，其余正常访问</span>
               </div>
               <div class="row-inline" style="margin-bottom:10px;">
-                <input id="ruleKwInput" class="input sm" type="text" placeholder="关键字黑名单，如 bilibili / 游戏（回车加入，生成 kw:关键字）" autocomplete="off" />
-                <button class="btn sm" id="ruleKwAdd" type="button">添加关键字</button>
+                <input id="ruleAddInput" class="input sm" type="text" placeholder="输入网址或关键字后回车添加，如 a.com、*.b.com、kw:bilibili" autocomplete="off" style="font-family:var(--mono);" />
+                <button class="btn sm" id="ruleAddBtn" type="button">添加</button>
+                <button class="btn sm" id="ruleKwAdd" type="button" title="把左侧输入框的内容作为关键字（kw:）加入名单">添加为关键字</button>
               </div>
-              <textarea id="rules" class="input mono rule-editor" spellcheck="false" placeholder="每行一条，例如：&#10;a.com&#10;*.b.com&#10;c.com/game&#10;kw:bilibili（关键字：网址包含该词即命中）"></textarea>
+              <div class="rule-list-box">
+                <div class="rule-list-head">
+                  <label class="rule-chk-all" title="全选 / 取消全选当前名单内的规则">
+                    <input type="checkbox" class="chk" id="ruleSelAll" />
+                    <span>启用</span>
+                  </label>
+                  <span class="hint" id="ruleListInfo"></span>
+                  <span class="sp"></span>
+                  <input id="ruleListSearch" class="input sm" type="search" placeholder="搜索已添加的网址 / 关键字" autocomplete="off" style="width:190px;" />
+                </div>
+                <div class="rule-list" id="ruleList"></div>
+              </div>
               <div class="hint" style="margin-top:12px;">
                 规则格式：<code>a.com</code> 精确匹配域名；<code>*.a.com</code> 匹配 a.com 及其所有子域名；
                 <code>a.com/game</code> 匹配路径前缀（仅对 http 网站生效）；
                 <code>kw:关键字</code> 关键字规则（域名或路径包含该关键字即命中，不区分大小写；<b>黑名单、白名单均支持</b>）。<br>
-                <b>黑名单</b>与<b>白名单</b>是<b>两份相互独立的名单</b>，上方编辑框只显示当前模式对应的那份；切换模式不会改动另一份名单，可分别编辑。<br>
-                <b>黑名单模式</b>：拦截黑名单内网址，其余正常访问；<b>白名单模式</b>：仅允许访问白名单内网址，其余全部拦截（白名单为空时会拦截所有网址）。<br>
-                所有修改（含切换模式）都需点击右上角<b>「保存并下发」</b>才会生效，保存前不会改动学生端。
+                <b>只有勾选「启用」的规则才会生效</b>：取消勾选只是暂时停用（规则仍保留在名单里，重新勾选即恢复），
+                从访问记录添加进来的规则<b>默认已勾选</b>。
+                <b>黑名单</b>与<b>白名单</b>是<b>两份相互独立的名单</b>，上方列表只显示当前模式对应的那份；切换模式不会改动另一份名单。<br>
+                <b>黑名单模式</b>：拦截黑名单内<b>已启用</b>的网址，其余正常访问；<b>白名单模式</b>：仅允许访问白名单内<b>已启用</b>的网址，其余全部拦截（启用规则为空时会拦截所有网址）。<br>
+                所有修改（含切换模式、勾选启用）都需点击右上角<b>「保存并下发」</b>才会生效，保存前不会改动学生端。
               </div>
             </div>
           </div>
@@ -744,12 +212,13 @@ body.scr-controlling { user-select: none; }
             <div class="card-head">
               <h2>从学生机访问记录选取</h2>
               <span class="badge danger" id="pickerModeBadge">黑名单</span>
+              <span class="desc">按一级域名列出学生机访问过的站点</span>
               <span class="sp"></span>
               <span class="badge muted" id="pickerCount">0 条</span>
             </div>
             <div class="card-body">
               <div class="row-inline" style="margin-bottom:10px;">
-                <input id="pickerSearch" class="input sm" type="search" placeholder="按网址关键字搜索（如 bilibili、game）" autocomplete="off" />
+                <input id="pickerSearch" class="input sm" type="search" placeholder="按域名搜索（如 bilibili、game）" autocomplete="off" />
                 <button class="btn sm" id="pickerReload" type="button">刷新</button>
               </div>
               <div class="picker-list" id="pickerList">
@@ -764,9 +233,9 @@ body.scr-controlling { user-select: none; }
                 <button class="btn sm primary" id="pickerAdd" type="button">添加到黑名单</button>
               </div>
               <div class="hint" style="margin-top:10px;">
-                勾选若干条访问记录（可跨页、可全选）后点右侧按钮：当前为<b>黑名单模式</b>时加入<b>黑名单</b>，为<b>白名单模式</b>时加入<b>白名单</b>。
+                勾选若干域名（可跨页、可全选）后点右侧按钮：当前为<b>黑名单模式</b>时加入<b>黑名单</b>，为<b>白名单模式</b>时加入<b>白名单</b>。
                 <b style="color:var(--warn);">仅把规则写入左侧编辑框（未保存），不会自动下发</b>，需再点右上角「保存并下发」生效。
-                规则按所选网址的<b>域名</b>生成，对 https 站点同样生效；需要精确到路径的规则可在左侧编辑框直接写 <code>a.com/path</code>。
+                列表按<b>一级域名</b>聚合（如 <code>www.bilibili.com</code>），规则以该域名生成、对 https 站点同样生效；需要精确到路径的规则可在左侧编辑框直接写 <code>a.com/path</code>。
               </div>
             </div>
           </div>
@@ -828,8 +297,9 @@ body.scr-controlling { user-select: none; }
               <button id="filterReset" class="btn sm ghost" type="button">重置筛选</button>
             </div>
 
-            <div class="bulkbar" id="bulkBar">
+            <div class="bulkbar docked" id="bulkBar">
               <span class="cnt">已选 <span id="selCount">0</span> 台</span>
+              <span class="idle" id="bulkIdle">勾选学生机后可批量设置管控模式（跟随全局 / 单独封禁 / 单独放行）或删除记录</span>
               <button class="btn sm" data-mode="default" type="button">跟随全局</button>
               <button class="btn sm" data-mode="block_all" type="button">单独封禁</button>
               <button class="btn sm" data-mode="allow_all" type="button">单独放行</button>
@@ -878,6 +348,27 @@ body.scr-controlling { user-select: none; }
             </div>
 
             <div id="viewGridBox" style="display:none;">
+              <div class="toolbar-box">
+                <label for="scrInterval">画面刷新</label>
+                <select id="scrInterval" class="select sm">
+                  <option value="3">3 秒</option>
+                  <option value="5" selected>5 秒（默认）</option>
+                  <option value="10">10 秒</option>
+                  <option value="15">15 秒</option>
+                  <option value="30">30 秒</option>
+                </select>
+                <label for="scrSort">排序</label>
+                <select id="scrSort" class="select sm" title="座位卡片的排列顺序（按座位时与机房布局一致）">
+                  <option value="seat">按座位</option>
+                  <option value="name">按机器名</option>
+                  <option value="ip">按 IP 地址</option>
+                  <option value="group">按分组</option>
+                  <option value="updated">按最近画面</option>
+                </select>
+                <span class="badge accent" id="scrStatus">未开始监测</span>
+                <span class="sp"></span>
+                <span class="hint">进入机房布局自动开始监测画面、离开自动停止；双击座位卡看大图，右键可远程监控 / 开关机 / 管控</span>
+              </div>
               <div class="toolbar-box">
                 <label for="layoutRoom">机房布局</label>
                 <select id="layoutRoom" class="select sm" title="每个机房可单独设置布局参数">
@@ -943,38 +434,6 @@ body.scr-controlling { user-select: none; }
         </div>
       </section>
 
-      <!-- ==================== 屏幕监测 ==================== -->
-      <section class="view" id="view-screens">
-        <div class="card">
-          <div class="card-head">
-            <h2>远程桌面图像监测</h2>
-            <span class="badge accent" id="scrCount">0 台</span>
-            <span class="sp"></span>
-            <span class="hint" id="scrStatus">未开始监测</span>
-          </div>
-          <div class="card-body">
-            <div class="toolbar-box">
-              <label for="scrScope">监测范围</label>
-              <select id="scrScope" class="select sm"></select>
-              <label for="scrInterval">刷新间隔</label>
-              <select id="scrInterval" class="select sm">
-                <option value="3">3 秒</option>
-                <option value="5" selected>5 秒（默认）</option>
-                <option value="10">10 秒</option>
-                <option value="15">15 秒</option>
-                <option value="30">30 秒</option>
-              </select>
-              <button class="btn sm primary" id="scrStart" type="button">开始监测</button>
-              <button class="btn sm" id="scrStop" type="button" disabled>停止监测</button>
-              <span class="sep"></span>
-              <span class="hint">学生机 GDI 抓屏并压缩为 JPEG（最长边 960px），仅在监测期间上传</span>
-            </div>
-            <div class="screen-grid" id="screenGrid"></div>
-            <div class="empty-state" id="screenEmpty"><b>尚未开始监测</b>选择监测范围与刷新间隔后点击「开始监测」，点击任意画面可查看大图</div>
-          </div>
-        </div>
-      </section>
-
       <!-- ==================== 机房封禁 ==================== -->
       <section class="view" id="view-restrict">
         <div class="card">
@@ -998,63 +457,103 @@ body.scr-controlling { user-select: none; }
 
       <!-- ==================== 进程名单 ==================== -->
       <section class="view" id="view-process">
-        <div class="card">
-          <div class="card-head">
-            <h2 id="procH2">进程黑名单</h2>
-            <span class="desc" id="procDesc">名单内进程在学生机上自动结束（系统关键进程与客户端自身已保护）</span>
-            <span class="sp"></span>
-            <span class="badge danger" id="procBlCount">0 个</span>
-          </div>
-          <div class="card-body">
-            <div class="toolbar-box" style="margin-bottom:10px;">
-              <label>名单模式</label>
-              <div class="seg" id="procModeSeg">
-                <button type="button" data-mode="blacklist" class="on">黑名单模式</button>
-                <button type="button" data-mode="whitelist">白名单模式</button>
+        <div class="grid-2 tight">
+          <div class="card dense">
+            <div class="card-head">
+              <h2 id="procH2">进程黑名单</h2>
+              <span class="desc" id="procDesc">命中名单的进程自动结束</span>
+              <span class="sp"></span>
+              <span class="badge danger" id="procBlCount">0 个</span>
+            </div>
+            <div class="card-body">
+              <div class="toolbar" style="margin-bottom:10px;gap:8px;">
+                <div class="seg" id="procModeSeg">
+                  <button type="button" data-mode="open" title="全部放行：不结束任何进程（名单保留，切回后恢复生效）">全部开放</button>
+                  <button type="button" data-mode="blacklist" class="on">黑名单模式</button>
+                  <button type="button" data-mode="whitelist">白名单模式</button>
+                </div>
+                <span class="hint" id="procModeHint">结束名单内进程，其余正常运行</span>
               </div>
-              <span class="hint" id="procModeHint">结束名单内进程，其余正常运行</span>
+              <div class="row-inline" style="margin-top:10px;">
+                <input id="procBlInput" class="input sm" type="text" placeholder="进程名如 chrome.exe，或关键字 kw:game（回车添加）" autocomplete="off" />
+                <button class="btn sm primary" id="procBlAdd" type="button">加入黑名单</button>
+              </div>
+              <div class="rule-list-box" style="margin-top:10px;">
+                <div class="rule-list-head">
+                  <label class="rule-chk-all" title="全选 / 取消全选当前名单内的条目">
+                    <input type="checkbox" class="chk" id="procBlSelAll" />
+                    <span>启用</span>
+                  </label>
+                  <span class="hint" id="procBlInfo"></span>
+                  <span class="sp"></span>
+                  <span class="hint">取消勾选 = 暂不拦截（条目保留在名单里）</span>
+                </div>
+                <div class="rule-list" id="procBlList"></div>
+              </div>
+              <div class="hint tight" id="procBlHint">
+                修改后立即下发，客户端每 2 秒检查一次：支持<b>进程名</b>（<code>chrome.exe</code> 精确匹配）与<b>关键字</b>（<code>kw:game</code>，进程名包含即命中，至少 2 个字符）；系统关键进程与客户端自身受保护。<b>只有勾选「启用」的条目才会拦截</b>，取消勾选只是暂时停用（条目仍保留在名单里，重新勾选即恢复）。
+              </div>
             </div>
-            <div class="row-inline" style="max-width:560px;">
-              <input id="procBlInput" class="input" type="text" placeholder="进程名如 chrome.exe，或关键字 kw:game（回车添加）" autocomplete="off" />
-              <button class="btn primary" id="procBlAdd" type="button">加入黑名单</button>
+          </div>
+
+          <div class="card dense">
+            <div class="card-head">
+              <h2>系统进程列表</h2>
+              <span class="sp"></span>
+              <span class="badge" id="procSysCount">0 个</span>
             </div>
-            <div class="tag-list" id="procBlList" style="margin-top:14px;"></div>
-            <div class="hint" style="margin-top:12px;" id="procBlHint">
-              修改后立即随规则载荷下发（秒级生效），客户端每 2 秒检查一次并结束命中进程。
-              支持<b>进程名</b>（<code>chrome.exe</code>，精确匹配）与<b>关键字</b>（<code>kw:game</code>，进程名包含该关键字即命中，至少 2 个字符）。
-              系统关键进程与客户端自身始终受保护。下方「按进程统计学生机」可查看每个进程分别有哪些学生机在运行。
+            <div class="card-body">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <select id="procSysSelect" class="select sm" style="flex:1;min-width:170px;" title="从当前上报的进程中选择要加入系统进程列表的进程">
+                  <option value="">从当前上报的进程中选择…</option>
+                </select>
+                <button class="btn sm" id="procSysSelectAdd" type="button">添加所选</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;">
+                <input id="procSysInput" class="input sm" type="text" placeholder="或输入进程名，如 svchost.exe（回车添加）" style="flex:1;min-width:150px;" autocomplete="off" />
+                <button class="btn sm primary" id="procSysAdd" type="button">添加</button>
+                <button class="btn sm" id="procSysReset" type="button">恢复默认</button>
+              </div>
+              <div class="sys-list" id="procSysList" style="max-height:112px;"></div>
+              <div class="hint tight" id="procSysHint">
+                名单内进程默认不参与「按进程统计学生机」统计，进程白名单模式下默认放行；内置常见 Windows 系统进程与机房管理软件，保存在 <code>processes.json</code>。
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card dense">
           <div class="card-head">
-            <h2>系统进程列表</h2>
-            <span class="desc">名单内进程视为系统进程：默认不参与下方进程统计；进程白名单模式下默认放行</span>
+            <h2>学生机进程概览</h2>
+            <span class="badge accent" id="procStuCount">0 台在线</span>
+            <span class="desc">点击任一行可在下方按进程统计中查看该学生机运行的进程</span>
             <span class="sp"></span>
-            <span class="badge" id="procSysCount">0 个</span>
+            <input id="procStuSearch" class="input sm" type="search" placeholder="搜索学生机" autocomplete="off" style="width:180px;" />
           </div>
-          <div class="card-body">
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <select id="procSysSelect" class="select sm" style="min-width:240px;" title="从当前上报的进程中选择要加入系统进程列表的进程">
-                <option value="">从当前上报的进程中选择…</option>
-              </select>
-              <button class="btn sm" id="procSysSelectAdd" type="button">添加所选</button>
-              <input id="procSysInput" class="input sm" type="text" placeholder="或输入进程名，如 svchost.exe（回车添加）" style="width:280px;flex:none;" autocomplete="off" />
-              <button class="btn sm primary" id="procSysAdd" type="button">添加</button>
-              <span style="flex:1;"></span>
-              <button class="btn sm" id="procSysReset" type="button">恢复默认</button>
+          <div class="card-body tight">
+            <div class="table-wrap" style="max-height:266px;overflow-y:auto;">
+              <table class="tbl compact">
+                <colgroup><col style="width:150px"><col style="width:110px"><col style="width:80px"><col><col style="width:80px"><col style="width:96px"></colgroup>
+                <thead><tr>
+                  <th class="sortable" data-sort="student">学生机<span class="sort-ico"></span></th>
+                  <th class="sortable" data-sort="ip">IP<span class="sort-ico"></span></th>
+                  <th class="sortable" data-sort="online">状态<span class="sort-ico"></span></th>
+                  <th>运行中的进程</th>
+                  <th class="sortable" data-sort="count">进程数<span class="sort-ico"></span></th>
+                  <th class="sortable" data-sort="updated">上报时间<span class="sort-ico"></span></th>
+                </tr></thead>
+                <tbody id="procStuBody"><tr><td colspan="6" class="empty">暂无进程上报</td></tr></tbody>
+              </table>
             </div>
-            <div class="sys-list" id="procSysList"></div>
-            <div class="hint" style="margin-top:12px;">
-              已内置常见 Windows 系统进程及机房管理软件进程（<code>svchost.exe</code>、<code>explorer.exe</code>、<code>studentmain.exe</code>、<code>urlblock-client.exe</code> 等）；
-              可随时从上方下拉框选择当前上报的进程，或手动输入进程名加入清单，点击清单右侧「移出」移除，「恢复默认」还原内置清单。
-              名单保存在 <code>processes.json</code>，默认不参与「按进程统计学生机」（需查看时勾选统计卡片上的「显示系统进程」），进程白名单模式下自动放行。
+            <div class="pager" id="procStuPager">
+              <span id="procStuPagerInfo"></span>
+              <span class="sp"></span>
+              <button id="procStuPrev" type="button">上一页</button>
+              <button id="procStuNext" type="button">下一页</button>
             </div>
           </div>
         </div>
-
-        <div class="card">
+        <div class="card dense" style="margin-bottom:0;">
           <div class="card-head">
             <h2>按进程统计学生机</h2>
             <span class="badge accent" id="procNameCount">0 个进程</span>
@@ -1073,30 +572,25 @@ body.scr-controlling { user-select: none; }
               </div>
               <div class="split-right">
                 <div class="detail-head" id="procDetailHead"><span class="hint">点击左侧进程名，查看运行该进程的学生机</span></div>
-                <div class="bulkbar" id="procBulkBar">
+                <div class="chip-sort-bar">
+                  <label for="procChipSort">排序</label>
+                  <select id="procChipSort" class="select sm">
+                    <option value="default">默认（在线优先 · 名称）</option>
+                    <option value="name">按学生机名</option>
+                    <option value="ip">按 IP 地址</option>
+                    <option value="online">按状态（在线优先）</option>
+                    <option value="count">按实例数</option>
+                  </select>
+                  <span class="hint">点击标签可勾选，批量结束该进程</span>
+                </div>
+                <div class="bulkbar docked" id="procBulkBar">
                   <span class="cnt">已选 <span id="procSelCount">0</span> 台学生机</span>
+                  <span class="idle">点击下方学生机标签勾选后，可批量结束该进程</span>
                   <button class="btn sm danger" id="procKillSel" type="button">结束所选进程</button>
                   <span class="sp"></span>
                   <button class="btn sm" id="procSelClear" type="button">清空选择</button>
                 </div>
-                <div class="table-wrap">
-                  <table class="tbl">
-                    <colgroup>
-                      <col style="width:38px"><col style="width:190px"><col style="width:90px"><col style="width:150px"><col style="width:100px"><col style="width:110px">
-                    </colgroup>
-                    <thead><tr>
-                      <th class="col-chk"><input type="checkbox" class="chk" id="procSelAll" /></th>
-                      <th>学生机</th><th>实例数</th><th>PID</th><th>上报时间</th><th class="right">操作</th>
-                    </tr></thead>
-                    <tbody id="procBody"><tr><td colspan="6" class="empty">点击左侧进程名查看运行该进程的学生机</td></tr></tbody>
-                  </table>
-                </div>
-                <div class="pager" id="procPager">
-                  <span id="procPagerInfo"></span>
-                  <span class="sp"></span>
-                  <button id="procPrev" type="button">上一页</button>
-                  <button id="procNext" type="button">下一页</button>
-                </div>
+                <div class="stu-chips" id="procStuChips"><div class="master-empty">点击左侧进程名查看运行该进程的学生机</div></div>
               </div>
             </div>
           </div>
@@ -1105,25 +599,39 @@ body.scr-controlling { user-select: none; }
 
       <!-- ==================== 网址访问 ==================== -->
       <section class="view" id="view-urls">
+        <div class="subtabs" id="urlTabs">
+          <button type="button" data-utab="monitor" class="on">访问监控</button>
+          <button type="button" data-utab="whitelist">监控白名单 <span class="badge" id="urlIgnoreTabCount">0</span></button>
+        </div>
+        <div id="urlTabMonitor">
         <div class="card">
           <div class="card-head">
-            <h2>监控白名单</h2>
-            <span class="badge accent" id="urlIgnoreCount">0 个关键字</span>
-            <span class="dirty-tag" id="urlIgnoreDirty">● 有未保存的修改</span>
+            <h2>学生机访问概览</h2>
+            <span class="badge accent" id="urlStuCount">0 台在线</span>
+            <span class="desc">点击任一行可在下方按域名统计中查看该学生机访问的域名</span>
             <span class="sp"></span>
-            <button class="btn sm ghost" id="urlIgnoreReset" type="button">放弃修改</button>
-            <button class="btn sm primary" id="urlIgnoreSave" type="button">保存并下发</button>
+            <input id="urlStuSearch" class="input sm" type="search" placeholder="搜索学生机" autocomplete="off" style="width:180px;" />
           </div>
-          <div class="card-body">
-            <div class="row-inline">
-              <input id="urlIgnoreInput" class="input sm" type="text" placeholder="输入监控白名单（域名、路径或关键字，如 bing.com、school.edu.cn、/search），回车添加" autocomplete="off" />
-              <button class="btn sm" id="urlIgnoreAdd" type="button">添加</button>
+          <div class="card-body tight">
+            <div class="table-wrap">
+              <table class="tbl">
+                <colgroup><col style="width:150px"><col style="width:110px"><col style="width:80px"><col><col style="width:110px"><col style="width:96px"></colgroup>
+                <thead><tr>
+                  <th class="sortable" data-sort="student">学生机<span class="sort-ico"></span></th>
+                  <th class="sortable" data-sort="urlip">IP<span class="sort-ico"></span></th>
+                  <th class="sortable" data-sort="online">状态<span class="sort-ico"></span></th>
+                  <th>当前访问域名</th>
+                  <th class="sortable" data-sort="domains">域名数<span class="sort-ico"></span></th>
+                  <th class="sortable" data-sort="last">最近访问<span class="sort-ico"></span></th>
+                </tr></thead>
+                <tbody id="urlStuBody"><tr><td colspan="6" class="empty">暂无学生机访问记录</td></tr></tbody>
+              </table>
             </div>
-            <div class="tag-list" id="urlIgnoreList" style="margin-top:10px;"></div>
-            <div class="hint" style="margin-top:10px;">
-              <b>监控白名单</b>：网址（域名或路径）<b>包含任一白名单词</b>即默认<b>不在「网页访问监控」列表中显示</b>，批量关闭学生机窗口时也不会出现、不会被关闭（不区分大小写），如 <code>bing.com</code> 屏蔽所有 bing.com 页面、<code>/search</code> 屏蔽路径含 search 的页面。
-              保存后秒级下发到学生机：客户端不再采集命中的页面，已上报的匹配记录也会同时从监控中清除。<br>
-              <b>注意：此处「监控白名单」与「网址黑名单 / 网址白名单」页里的「网址白名单」（学生允许访问的页面）是两份互不相干的名单，请勿混淆。</b>
+            <div class="pager" id="urlStuPager">
+              <span id="urlStuPagerInfo"></span>
+              <span class="sp"></span>
+              <button id="urlStuPrev" type="button">上一页</button>
+              <button id="urlStuNext" type="button">下一页</button>
             </div>
           </div>
         </div>
@@ -1155,7 +663,10 @@ body.scr-controlling { user-select: none; }
                     </colgroup>
                     <thead><tr>
                       <th class="col-chk"><input type="checkbox" class="chk" id="urlSelAll" /></th>
-                      <th>学生机</th><th>访问次数</th><th>页面数</th><th>最近访问</th><th>来源</th><th class="right">操作</th>
+                      <th class="sortable" data-sort="student">学生机<span class="sort-ico"></span></th>
+                      <th class="sortable" data-sort="visits">访问次数<span class="sort-ico"></span></th>
+                      <th class="sortable" data-sort="pages">页面数<span class="sort-ico"></span></th>
+                      <th class="sortable" data-sort="last">最近访问<span class="sort-ico"></span></th><th>来源</th><th class="right">操作</th>
                     </tr></thead>
                     <tbody id="urlBody"><tr><td colspan="7" class="empty">点击左侧域名查看访问过该域名的学生机</td></tr></tbody>
                   </table>
@@ -1169,6 +680,60 @@ body.scr-controlling { user-select: none; }
               </div>
             </div>
           </div>
+        </div>
+        </div>
+        <div id="urlTabWhitelist" style="display:none;">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-head">
+            <h2>监控白名单</h2>
+            <span class="desc">名单内网址不在「访问监控」列表显示，批量关闭窗口时也不会出现</span>
+            <span class="badge accent" id="urlIgnoreCount">0 个关键字</span>
+            <span class="dirty-tag" id="urlIgnoreDirty">● 有未保存的修改</span>
+            <span class="sp"></span>
+            <button class="btn sm ghost" id="urlIgnoreReset" type="button">放弃修改</button>
+            <button class="btn sm primary" id="urlIgnoreSave" type="button">保存并下发</button>
+          </div>
+          <div class="card-body">
+            <div class="row-inline" style="max-width:560px;">
+              <input id="urlIgnoreInput" class="input sm" type="text" placeholder="输入监控白名单（域名、路径或关键字，如 bing.com、school.edu.cn、/search），回车添加" autocomplete="off" />
+              <button class="btn sm" id="urlIgnoreAdd" type="button">添加</button>
+            </div>
+            <div class="toolbar" style="margin:12px 0 8px;">
+              <input id="urlIgnoreSearch" class="input sm" type="search" placeholder="搜索关键字，如 bing.com" autocomplete="off" style="width:220px;" />
+              <span class="sp"></span>
+              <span class="hint" id="urlIgnoreInfo"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="tbl">
+                <colgroup><col style="width:48px"><col><col style="width:110px"><col style="width:86px"></colgroup>
+                <thead><tr>
+                  <th class="col-chk"><input type="checkbox" class="chk" id="urlIgnoreSelAll" title="全选/取消全选当前筛选出的关键字" /></th>
+                  <th>关键字（网址包含即不监控）</th>
+                  <th>类型</th>
+                  <th class="right">操作</th>
+                </tr></thead>
+                <tbody id="urlIgnoreBody"><tr><td colspan="4" class="empty">监控白名单为空：学生机上打开的网页都会记录并显示</td></tr></tbody>
+              </table>
+            </div>
+            <div class="pager" id="urlIgnorePager">
+              <span id="urlIgnorePagerInfo"></span>
+              <span class="sp"></span>
+              <button id="urlIgnorePrev" type="button">上一页</button>
+              <button id="urlIgnoreNext" type="button">下一页</button>
+            </div>
+            <div class="bulkbar" id="urlIgnoreBulkBar">
+              <span class="cnt">已选 <span id="urlIgnoreSelCount">0</span> 条</span>
+              <button class="btn sm danger" id="urlIgnoreRemoveSel" type="button">移出所选</button>
+              <span class="sp"></span>
+              <button class="btn sm" id="urlIgnoreSelClear" type="button">清空选择</button>
+            </div>
+            <div class="hint" style="margin-top:10px;">
+              <b>监控白名单</b>：网址（域名或路径）<b>包含任一白名单词</b>即默认<b>不在「网页访问监控」列表中显示</b>，批量关闭学生机窗口时也不会出现、不会被关闭（不区分大小写），如 <code>bing.com</code> 屏蔽所有 bing.com 页面、<code>/search</code> 屏蔽路径含 search 的页面。
+              保存后秒级下发到学生机：客户端不再采集命中的页面，已上报的匹配记录也会同时从监控中清除。<br>
+              <b>注意：此处「监控白名单」与「网址黑名单 / 网址白名单」页里的「网址白名单」（学生允许访问的页面）是两份互不相干的名单，请勿混淆。</b>
+            </div>
+          </div>
+        </div>
         </div>
       </section>
 
@@ -1354,2543 +919,20 @@ body.scr-controlling { user-select: none; }
   </form>
 </div>
 
-<script>
-'use strict';
-const $ = id => document.getElementById(id);
-const TOKEN_KEY = 'urlblock_admin_token';
-let authed = false;
-let serverVersion = 0;
-let serverInfo = { server_version: '', client_version: '', client_available: false, client_pkg: null };
-let activeView = 'overview';
 
-function toast(msg, ok) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.className = 'toast show ' + (ok ? 'ok' : 'err');
-  clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => { t.className = 'toast'; }, 2400);
-}
-function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-}
-function fmtTime(iso) {
-  if (!iso) return '-';
-  const d = new Date(iso);
-  if (isNaN(d.getTime()) || d.getTime() < 946684800000) return '-';
-  const p = n => String(n).padStart(2, '0');
-  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-function timeAgo(iso) {
-  if (!iso) return '-';
-  const t = new Date(iso).getTime();
-  if (!t || isNaN(t) || t < 946684800000) return '-';
-  const sec = Math.floor((Date.now() - t) / 1000);
-  if (sec < 60) return sec + ' 秒前';
-  if (sec < 3600) return Math.floor(sec / 60) + ' 分钟前';
-  if (sec < 86400) return Math.floor(sec / 3600) + ' 小时前';
-  return Math.floor(sec / 86400) + ' 天前';
-}
-function shortID(id) { return id.length > 10 ? id.slice(0, 8) + '…' : id; }
-function fmtSize(n) {
-  if (!n) return '0 B';
-  if (n < 1024) return n + ' B';
-  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-  return (n / 1024 / 1024).toFixed(2) + ' MB';
-}
-function versionNewer(latest, cur) {
-  if (!cur) return true;
-  if (!latest || latest === 'dev') return false;
-  if (cur === latest) return false;
-  if (cur === 'dev') return true;
-  const a = String(latest).split(/[^0-9]+/).filter(Boolean).map(Number);
-  const b = String(cur).split(/[^0-9]+/).filter(Boolean).map(Number);
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const x = a[i] || 0, y = b[i] || 0;
-    if (x !== y) return x > y;
-  }
-  return false;
-}
-
-// ---- 会话与 API ----
-function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
-function setToken(t) { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); }
-function showLogin(msg) {
-  authed = false;
-  $('loginErr').textContent = msg || '';
-  $('loginMask').classList.add('show');
-  $('loginPass').focus();
-  $('loginPass').select();
-  $('btnLogout').style.display = 'none';
-}
-function hideLogin() {
-  $('loginMask').classList.remove('show');
-  $('loginErr').textContent = '';
-  $('btnLogout').style.display = '';
-}
-async function api(path, opts = {}) {
-  const headers = Object.assign({'Content-Type': 'application/json'}, opts.headers || {});
-  const t = getToken();
-  if (t) headers['X-Auth-Token'] = t;
-  const r = await fetch(path, Object.assign({}, opts, {headers}));
-  let d = null;
-  try { d = await r.json(); } catch {}
-  if (r.status === 401) {
-    setToken('');
-    showLogin('登录已失效，请重新输入密码');
-    throw new Error(d && d.error ? d.error : '请先登录');
-  }
-  if (!r.ok) throw new Error(d && d.error ? d.error : 'HTTP ' + r.status);
-  return d || {};
-}
-async function checkAuth() {
-  const d = await api('/api/auth/status');
-  const st = $('passState');
-  st.textContent = d.enabled ? '已启用' : '未设置';
-  st.className = 'badge ' + (d.enabled ? 'ok' : 'warn');
-  if (d.enabled && !d.authed) { showLogin(); return false; }
-  authed = true;
-  hideLogin();
-  return true;
-}
-$('loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  $('loginErr').textContent = '';
-  try {
-    const d = await api('/api/auth/login', {method: 'POST', body: JSON.stringify({password: $('loginPass').value})});
-    setToken(d.token);
-    authed = true;
-    $('loginPass').value = '';
-    hideLogin();
-    toast('登录成功', true);
-    await refreshAll();
-  } catch (err) {
-    $('loginErr').textContent = err.message || '密码错误';
-  }
-});
-$('btnLogout').addEventListener('click', async () => {
-  try { await api('/api/auth/logout', {method: 'POST'}); } catch {}
-  setToken('');
-  showLogin('已退出登录');
-});
-
-// ---- 视图切换 ----
-const VIEW_META = {
-  overview: ['概览', '机房上网与终端管控总览'],
-  rules: ['网址黑名单', '维护网址黑名单 / 白名单（两份独立名单，域名、路径、关键字），支持从学生机访问记录中批量选取'],
-  students: ['学生机管理', '分组、座位布局、管控模式与远程电源'],
-  screens: ['屏幕监测', '实时查看学生机桌面画面，默认每 5 秒刷新，支持远程控制与全屏观看'],
-  process: ['进程黑名单', '按进程名/关键字筛选学生机，批量结束进程或加入名单自动管控（黑名单/白名单）'],
-  urls: ['网页访问监控', '实时查看学生机上打开的网页（按根域名统计），可设置监控白名单（默认不显示、不关闭的网址）、批量关闭窗口或加入网址名单'],
-  commands: ['远程命令', '向勾选的学生机批量下发 cmd / PowerShell 命令'],
-  exec: ['执行记录', '远程命令、电源操作、进程管控与关窗任务的结果（分页查看）'],
-  restrict: ['机房封禁', '一键禁用任务管理器、注册表、控制面板、防火墙等常用管控项'],
-  settings: ['系统设置', '服务端地址、管理密码与客户端自动升级'],
-};
-function showView(name, opts = {}) {
-  if (name === 'grid') { name = 'students'; opts.grid = true; }
-  if (!VIEW_META[name]) name = 'overview';
-  if (activeView === 'screens' && name !== 'screens' && scrOn) stopScreens(true);
-  activeView = name;
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
-  document.querySelectorAll('#nav .nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-  $('pageTitle').textContent = VIEW_META[name][0];
-  $('pageSub').textContent = VIEW_META[name][1];
-  if (name === 'rules' && ruleMode === 'whitelist') $('pageTitle').textContent = '网址白名单';
-  if (name === 'process' && procMode === 'whitelist') $('pageTitle').textContent = '进程白名单';
-  if (name === 'students') {
-    setView(opts.grid ? 'grid' : 'list');
-  }
-  if (opts.hash !== false) {
-    const h = name === 'students' && viewMode === 'grid' ? '#grid' : '#' + name;
-    if (location.hash !== h) history.replaceState(null, '', h);
-  }
-  if (name === 'exec') loadExecTasks();
-  if (name === 'process') loadProcesses();
-  if (name === 'urls') { loadUrlIgnore(); loadUrls(); }
-  if (name === 'rules') loadPicker();
-  if (name === 'screens') { fillScreenScope(); renderScreenGrid(true); }
-  if (name === 'restrict') loadRestrictions();
-}
-document.querySelectorAll('#nav .nav-item').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => showView(b.dataset.goto)));
-window.addEventListener('hashchange', () => {
-  const h = location.hash.replace('#', '') || 'overview';
-  if (h === 'grid') showView('students', {grid: true, hash: false});
-  else showView(h, {hash: false});
-});
-
-// ==================== 网址名单（黑名单 / 白名单：两份独立名单） ====================
-let ruleMode = 'blacklist'; // 当前编辑/生效的名单模式
-let ruleDraft = { blacklist: '', whitelist: '' }; // 本地草稿（两份互不影响，保存前不下发）
-let ruleSaved = { mode: 'blacklist', blacklist: '', whitelist: '' }; // 最近一次从服务端加载/保存的状态
-function ruleModeLabel(m) { return m === 'whitelist' ? '白名单模式' : '黑名单模式'; }
-function ruleListLabel(m) { return m === 'whitelist' ? '白名单' : '黑名单'; }
-function splitRuleLines(text) { return String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
-function stashRuleEditor() { ruleDraft[ruleMode] = $('rules').value; }
-function ruleIsDirty() {
-  return ruleMode !== ruleSaved.mode ||
-    ruleDraft.blacklist !== ruleSaved.blacklist ||
-    ruleDraft.whitelist !== ruleSaved.whitelist;
-}
-function updateRuleDirtyUI() {
-  $('dirty').style.display = ruleIsDirty() ? 'inline' : 'none';
-  const n = splitRuleLines(ruleDraft[ruleMode]).length;
-  $('count').textContent = n + ' 条';
-  $('navRuleCount').textContent = n;
-  $('ovRules').textContent = n;
-  $('ovRulesFoot').textContent = '规则版本 v' + serverVersion + ' · ' + ruleModeLabel(ruleMode);
-}
-function setRuleModeUI(m) {
-  ruleMode = m === 'whitelist' ? 'whitelist' : 'blacklist';
-  const wl = ruleMode === 'whitelist';
-  document.querySelectorAll('#ruleModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === ruleMode));
-  $('ruleModeHint').textContent = wl ? '仅允许访问白名单内网址，其余全部拦截' : '拦截黑名单内网址，其余正常访问';
-  $('ruleTitle').textContent = wl ? '网址白名单' : '网址黑名单';
-  $('navRuleLabel').textContent = wl ? '网址白名单' : '网址黑名单';
-  $('ovRuleLabel').textContent = wl ? '网址白名单' : '网址黑名单';
-  $('ruleKwInput').placeholder = wl
-    ? '关键字白名单，如 bilibili / 学习（回车加入，生成 kw:关键字）'
-    : '关键字黑名单，如 bilibili / 游戏（回车加入，生成 kw:关键字）';
-  $('rules').placeholder = wl
-    ? '每行一条白名单规则，仅名单内网址允许访问，例如：\nbilibili.com\n*.school.edu.cn\nkw:学习'
-    : '每行一条黑名单规则，例如：\na.com\n*.b.com\nc.com/game\nkw:bilibili（关键字：网址包含该词即命中）';
-  if (activeView === 'rules') $('pageTitle').textContent = wl ? '网址白名单' : '网址黑名单';
-  updatePickerUI();
-  updateRuleDirtyUI();
-}
-document.querySelectorAll('#ruleModeSeg button').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.mode === ruleMode) return;
-  stashRuleEditor(); // 先把当前编辑框内容存入原名单草稿，再显示另一份名单
-  setRuleModeUI(b.dataset.mode);
-  $('rules').value = ruleDraft[ruleMode];
-  updateRuleDirtyUI();
-}));
-$('rules').addEventListener('input', () => { stashRuleEditor(); updateRuleDirtyUI(); });
-async function load() {
-  try {
-    const d = await api('/api/rules');
-    serverVersion = d.version;
-    // 新版接口返回两份独立名单；兼容旧接口（只有 rules 单名单）
-    const savedMode = d.rule_mode === 'whitelist' ? 'whitelist' : 'blacklist';
-    const bl = (d.blacklist || (savedMode === 'blacklist' ? (d.rules || []) : [])).join('\n');
-    const wl = (d.whitelist || (savedMode === 'whitelist' ? (d.rules || []) : [])).join('\n');
-    ruleDraft = { blacklist: bl, whitelist: wl };
-    ruleSaved = { mode: savedMode, blacklist: bl, whitelist: wl };
-    $('pillVer').textContent = '规则 v' + d.version;
-    $('aboutRuleVer').textContent = 'v' + d.version;
-    setRuleModeUI(savedMode);
-    $('rules').value = ruleDraft[ruleMode];
-    updateRuleDirtyUI();
-  } catch (e) {
-    if (authed) toast('加载规则失败：' + e.message, false);
-  }
-}
-$('save').addEventListener('click', async () => {
-  stashRuleEditor();
-  if (ruleMode === 'whitelist' && !confirm('当前为白名单模式：仅白名单内网址可访问，其余全部拦截。\n确定保存并下发？')) return;
-  try {
-    const d = await api('/api/rules', {method: 'POST', body: JSON.stringify({
-      mode: ruleMode,
-      blacklist: splitRuleLines(ruleDraft.blacklist),
-      whitelist: splitRuleLines(ruleDraft.whitelist),
-    })});
-    serverVersion = d.version;
-    toast('已保存并下发（v' + d.version + '，' + ruleModeLabel(d.rule_mode || ruleMode) + '），学生端立即生效', true);
-    await load();
-  } catch (e) {
-    toast('保存失败：' + e.message, false);
-  }
-});
-$('reload').addEventListener('click', load);
-// 关键字快捷加入：追加 kw:关键字 到当前名单编辑框（仅修改草稿，需再保存）
-function addKeywordRule() {
-  stashRuleEditor();
-  const kw = $('ruleKwInput').value.trim();
-  if (kw.length < 2) return toast('关键字至少 2 个字符', false);
-  const line = 'kw:' + kw;
-  const lines = $('rules').value.split(/\r?\n/).map(x => x.trim());
-  if (lines.some(x => x.toLowerCase() === line.toLowerCase())) {
-    return toast('该关键字已在当前名单中', false);
-  }
-  const cur = $('rules').value.replace(/\s+$/, '');
-  $('rules').value = cur ? cur + '\n' + line : line;
-  stashRuleEditor();
-  $('ruleKwInput').value = '';
-  updateRuleDirtyUI();
-  toast('已加入「' + line + '」（未保存），点击「保存并下发」生效', true);
-}
-$('ruleKwAdd').addEventListener('click', addKeywordRule);
-$('ruleKwInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addKeywordRule(); } });
-
-// 把网址转换为规则文本：统一按域名（hostname）生成，对 https 站点同样生效；
-// 需要精确到路径的规则可在左侧编辑框手动写 a.com/path。
-function urlToRule(u) {
-  try {
-    return new URL(u).hostname.toLowerCase();
-  } catch { return ''; }
-}
-// appendRules 把规则追加到指定名单的本地草稿（ruleMode 或 modeOpt 指定的名单）。
-// 只修改编辑框并标记"未保存"，绝不自动保存/下发，需教师再点「保存并下发」生效。
-function appendRules(lines, okMsg, modeOpt) {
-  const target = (modeOpt === 'whitelist' || modeOpt === 'blacklist') ? modeOpt : ruleMode;
-  stashRuleEditor();
-  const baseLines = splitRuleLines(ruleDraft[target]);
-  const existing = new Set(baseLines.map(x => x.toLowerCase()));
-  const add = [];
-  for (const l of lines) {
-    const v = String(l || '').trim();
-    if (!v) continue;
-    const k = v.toLowerCase();
-    if (existing.has(k)) continue;
-    existing.add(k);
-    add.push(v);
-  }
-  if (!add.length) { toast('所选规则已存在于' + ruleListLabel(target) + '中', false); return 0; }
-  ruleDraft[target] = baseLines.concat(add).join('\n');
-  if (target === ruleMode) $('rules').value = ruleDraft[target];
-  updateRuleDirtyUI();
-  const prefix = okMsg || ('已加入' + ruleListLabel(target));
-  toast(prefix + ' ' + add.length + ' 条（未保存），请到「网址名单」页点击「保存并下发」生效', true);
-  return add.length;
-}
-
-// 规则页的访问记录选取器（支持勾选多条、跨页保留、全选）
-let pickerRows = [], pickerPage = 1, pickerSel = new Set(), pickerSearchTimer = null;
-function updatePickerUI() {
-  const wl = ruleMode === 'whitelist';
-  const n = pickerSel.size;
-  const add = $('pickerAdd');
-  if (add) add.textContent = (wl ? '添加到白名单' : '添加到黑名单') + (n ? `（${n}）` : '');
-  const badge = $('pickerModeBadge');
-  if (badge) { badge.textContent = wl ? '白名单' : '黑名单'; badge.className = 'badge ' + (wl ? 'accent' : 'danger'); }
-  const info = $('pickerSelInfo');
-  if (info) info.textContent = n ? '已选 ' + n + ' 条' : '未选择';
-}
-function syncPickerSelAll() {
-  const all = $('pickerSelAll');
-  if (!all) return;
-  const total = pickerRows.length;
-  const picked = pickerRows.filter(r => pickerSel.has(r.url)).length;
-  all.checked = total > 0 && picked === total;
-  all.indeterminate = picked > 0 && picked < total;
-  all.disabled = total === 0;
-}
-async function loadPicker() {
-  if (!authed) return;
-  try {
-    const kw = $('pickerSearch').value.trim();
-    const d = await api('/api/urls?url=' + encodeURIComponent(kw));
-    const map = new Map();
-    for (const r of (d.rows || [])) {
-      if (!map.has(r.url)) map.set(r.url, {url: r.url, host: r.host, browser: r.browser, students: new Set(), last: r.last});
-      map.get(r.url).students.add(r.id);
-      if (r.last > map.get(r.url).last) map.get(r.url).last = r.last;
-    }
-    pickerRows = [...map.values()].sort((a, b) => (b.last || '').localeCompare(a.last || ''));
-    for (const k of [...pickerSel]) if (!map.has(k)) pickerSel.delete(k);
-    const pages = Math.max(1, Math.ceil(pickerRows.length / 10));
-    if (pickerPage > pages) pickerPage = pages;
-    if (pickerPage < 1) pickerPage = 1;
-    renderPicker();
-  } catch {}
-}
-function renderPicker() {
-  const box = $('pickerList');
-  const per = 10;
-  const pages = Math.max(1, Math.ceil(pickerRows.length / per));
-  if (pickerPage > pages) pickerPage = pages;
-  if (pickerPage < 1) pickerPage = 1;
-  const rows = pickerRows.slice((pickerPage - 1) * per, pickerPage * per);
-  $('pickerCount').textContent = pickerRows.length + ' 条';
-  updatePickerUI();
-  if (!rows.length) {
-    box.innerHTML = '<div class="empty-state">暂无匹配的访问记录</div>';
-    syncPickerSelAll();
-    return;
-  }
-  box.innerHTML = rows.map(r => `
-    <label class="picker-item">
-      <input type="checkbox" class="chk picker-chk" data-url="${esc(r.url)}" ${pickerSel.has(r.url) ? 'checked' : ''} />
-      <span class="picker-url" title="${esc(r.url)}">${esc(r.url)}</span>
-      <span class="picker-meta">${r.students.size} 台</span>
-    </label>`).join('') +
-    (pages > 1 ? `<div class="pager" style="padding:6px 10px;">
-      <span>第 ${pickerPage}/${pages} 页</span><span class="sp"></span>
-      <button type="button" data-pk="prev" ${pickerPage <= 1 ? 'disabled' : ''}>上一页</button>
-      <button type="button" data-pk="next" ${pickerPage >= pages ? 'disabled' : ''}>下一页</button>
-    </div>` : '');
-  box.querySelectorAll('.picker-chk').forEach(c => c.addEventListener('change', () => {
-    c.checked ? pickerSel.add(c.dataset.url) : pickerSel.delete(c.dataset.url);
-    updatePickerUI();
-    syncPickerSelAll();
-  }));
-  box.querySelectorAll('button[data-pk]').forEach(b => b.addEventListener('click', () => {
-    pickerPage += b.dataset.pk === 'next' ? 1 : -1;
-    renderPicker();
-  }));
-  syncPickerSelAll();
-}
-$('pickerSearch').addEventListener('input', () => { clearTimeout(pickerSearchTimer); pickerSearchTimer = setTimeout(loadPicker, 300); });
-$('pickerReload').addEventListener('click', loadPicker);
-$('pickerSelAll').addEventListener('change', () => {
-  const on = $('pickerSelAll').checked;
-  for (const r of pickerRows) on ? pickerSel.add(r.url) : pickerSel.delete(r.url);
-  renderPicker();
-});
-$('pickerAdd').addEventListener('click', () => {
-  if (!pickerSel.size) return toast('请先勾选要添加的访问记录', false);
-  const n = appendRules([...pickerSel].map(urlToRule), '已加入' + ruleListLabel(ruleMode), ruleMode);
-  if (n) { pickerSel.clear(); renderPicker(); }
-});
-
-// ==================== 学生机管理 ====================
-const MODE_LABEL = {default: '跟随全局', block_all: '单独封禁', allow_all: '单独放行'};
-const MODE_ORDER = {default: 0, block_all: 1, allow_all: 2};
-const DefaultLayoutCols = 12;
-let lastList = [], lastSig = '';
-let selected = new Set();
-let sortKey = 'seq', sortDir = 1;
-let groups = [], groupFilter = '', groupRank = new Map();
-let viewMode = 'list';
-let page = 1, pageSize = 20;
-let filters = {keyword: '', online: '', mode: '', seat: ''};
-let defaultLayout = {cols: 12, rows: 0}, roomLayouts = {};
-let dragId = '';
-
-function refreshGroupRank() {
-  groupRank = new Map();
-  groups.forEach((g, i) => groupRank.set(g, i));
-  groupRank.set('', groups.length);
-}
-function rankOf(g) { return groupRank.has(g) ? groupRank.get(g) : groups.length; }
-
-const SORTERS = {
-  name: (a, b) => (a.name || '').localeCompare(b.name || '', 'zh-Hans-CN'),
-  id: (a, b) => a.id.localeCompare(b.id),
-  ip: (a, b) => (a.ip || '').localeCompare(b.ip || '', undefined, {numeric: true}),
-  online: (a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0),
-  mode: (a, b) => (MODE_ORDER[a.mode] ?? 9) - (MODE_ORDER[b.mode] ?? 9),
-  ver: (a, b) => (a.client_version || '').localeCompare(b.client_version || ''),
-  group: (a, b) => (rankOf(a.group) - rankOf(b.group)) || (a.group || '').localeCompare(b.group || ''),
-  seen: (a, b) => new Date(a.last_seen || 0) - new Date(b.last_seen || 0),
-  seq: (a, b) => (a.seq || 0) - (b.seq || 0),
-  seat: (a, b) => ((a.row || 999) - (b.row || 999)) || ((a.col || 999) - (b.col || 999)),
-};
-
-async function loadStudents() {
-  if (!authed) return;
-  try {
-    const d = await api('/api/students');
-    const list = d.students || [];
-    lastList = list;
-    serverInfo.server_version = d.server_version || serverInfo.server_version;
-    serverInfo.client_version = d.client_version || '';
-    serverInfo.client_available = !!d.client_available;
-    if (d.process_blacklist) setBlacklistLocal(d.process_blacklist);
-    setGroups(d.groups || []);
-    applyLayoutConfig(d.layout);
-    $('stuCount').textContent = list.length + ' 台';
-    $('navStuCount').textContent = list.length;
-    const online = list.filter(s => s.online).length;
-    $('sideOnline').textContent = online;
-    $('sideTotal').textContent = list.length;
-    $('ovOnline').textContent = online;
-    $('ovTotal').textContent = list.length;
-    $('ovOnlineFoot').textContent = list.length ? `离线 ${list.length - online} 台` : '等待客户端上线';
-    $('pillSrvVer').textContent = '服务端 ' + (serverInfo.server_version || '-');
-    $('ovSrvVer').textContent = serverInfo.server_version || '-';
-    $('setSrvVer').textContent = serverInfo.server_version || '-';
-    $('aboutSrvVer').textContent = serverInfo.server_version || '-';
-    updateOutdated(list);
-    const ids = new Set(list.map(s => s.id));
-    for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
-    const sig = JSON.stringify(list.map(s => [s.id, s.name, s.ip, s.mode, s.group, s.online, s.row, s.col, s.mac, s.client_version]));
-    if (sig !== lastSig || sig === '') {
-      lastSig = sig;
-      renderStudents(list);
-      renderLayout(list);
-    }
-    syncSelection();
-    renderPowerTable();
-    updateTimes(list);
-    if (scrOn) updateScreenFrames();
-  } catch (e) {}
-}
-
-function updateOutdated(list) {
-  const latest = serverInfo.client_version || '';
-  const avail = serverInfo.client_available;
-  const old = list.filter(s => s.client_version && latest && versionNewer(latest, s.client_version));
-  const unknown = list.filter(s => !s.client_version);
-  let html = '';
-  if (!avail) {
-    html = '<span style="color:var(--warn);">服务端目录未找到 urlblock-client.exe，无法自动升级</span>';
-  } else if (!old.length) {
-    html = '所有已上报版本的客户端均为最新（' + esc(latest) + '）';
-    if (unknown.length) html += '，另有 ' + unknown.length + ' 台尚未上报版本（旧版客户端需手动升级一次）';
-  } else {
-    const show = old.slice(0, 6).map(s => esc(s.name || shortID(s.id)) + '（' + esc(s.client_version) + '）').join('、');
-    html = '共 <b>' + old.length + '</b> 台待升级：' + show + (old.length > 6 ? ' <span class="badge warn">+' + (old.length - 6) + '</span>' : '');
-  }
-  $('ovOutdated').innerHTML = html;
-  $('setOutdated').innerHTML = html;
-  $('ovSrvVer').textContent = serverInfo.server_version || '-';
-}
-
-async function loadClientPkg() {
-  try {
-    const d = await api('/api/client/latest');
-    serverInfo.client_pkg = d;
-    const info = d.available
-      ? `<span class="badge ok">可分发</span> 版本 <code class="inline">${esc(d.version)}</code> · ${fmtSize(d.size)} · SHA-256 <code class="inline">${esc((d.sha256 || '').slice(0, 16))}…</code>`
-      : '<span class="badge warn">未找到安装包</span> 请把 urlblock-client.exe 放到服务端同目录';
-    $('ovPkgInfo').innerHTML = info;
-    $('setPkgInfo').innerHTML = info;
-  } catch {}
-}
-async function refreshClients(btn) {
-  btn.disabled = true;
-  try {
-    const d = await api('/api/client/refresh', {method: 'POST'});
-    toast(d.available ? '已唤醒全部客户端检查更新（最新 ' + d.version + '）' : '已唤醒客户端，但服务端缺少客户端安装包', d.available);
-    setTimeout(loadStudents, 1500);
-  } catch (e) {
-    toast('操作失败：' + e.message, false);
-  } finally { btn.disabled = false; }
-}
-$('ovRefreshClients').addEventListener('click', e => refreshClients(e.currentTarget));
-$('setRefreshClients').addEventListener('click', e => refreshClients(e.currentTarget));
-
-// 布局参数
-function applyLayoutConfig(cfg) {
-  if (!cfg) return;
-  defaultLayout = {cols: cfg.cols || DefaultLayoutCols, rows: cfg.rows || 0};
-  roomLayouts = cfg.rooms || {};
-  syncRoomInputs();
-  updateLayoutTip();
-}
-function currentRoom() { const el = $('layoutRoom'); return el ? el.value : ''; }
-function roomConfigOf(room) { return (room && roomLayouts[room]) ? roomLayouts[room] : defaultLayout; }
-function syncRoomInputs() {
-  const cfg = roomConfigOf(currentRoom());
-  if (document.activeElement !== $('layoutCols')) $('layoutCols').value = cfg.cols;
-  if (document.activeElement !== $('layoutRows')) $('layoutRows').value = cfg.rows;
-}
-function layoutCols() { let v = parseInt($('layoutCols').value, 10); if (isNaN(v) || v < 1) v = 12; if (v > 64) v = 64; return v; }
-function layoutRows() { let v = parseInt($('layoutRows').value, 10); if (isNaN(v) || v < 0) v = 0; if (v > 64) v = 64; return v; }
-function updateLayoutTip() {
-  const cols = layoutCols(), rows = layoutRows(), room = currentRoom();
-  const who = room ? `机房「${room}」` : '默认布局';
-  $('layoutTip').textContent = rows > 0
-    ? `${who}：每行 ${cols} 台 × ${rows} 排（容量 ${cols * rows} 台）`
-    : `${who}：每行 ${cols} 台，行数按人数自动`;
-}
-function setGroups(list) {
-  const same = JSON.stringify(list) === JSON.stringify(groups);
-  groups = list;
-  refreshGroupRank();
-  if (same) return;
-  const fill = (el, withNone) => {
-    const cur = el.value;
-    el.innerHTML = '';
-    const o0 = document.createElement('option');
-    o0.value = ''; o0.textContent = withNone ? '（移出分组）' : '全部分组';
-    el.appendChild(o0);
-    for (const g of groups) {
-      const o = document.createElement('option');
-      o.value = g; o.textContent = g;
-      el.appendChild(o);
-    }
-    el.value = groups.includes(cur) ? cur : '';
-  };
-  fill($('groupFilter'), false);
-  fill($('groupAssign'), true);
-  groupFilter = $('groupFilter').value;
-  fillLayoutRooms();
-}
-function fillLayoutRooms() {
-  const el = $('layoutRoom');
-  const cur = el.value;
-  el.innerHTML = '';
-  const o0 = document.createElement('option');
-  o0.value = ''; o0.textContent = '默认（未单独设置的机房）';
-  el.appendChild(o0);
-  for (const g of groups) {
-    const o = document.createElement('option');
-    o.value = g; o.textContent = g;
-    el.appendChild(o);
-  }
-  el.value = groups.includes(cur) ? cur : '';
-  syncRoomInputs();
-}
-function visibleStudents(list) {
-  const kw = (filters.keyword || '').trim().toLowerCase();
-  return (list || []).filter(s => {
-    if (groupFilter && (s.group || '') !== groupFilter) return false;
-    if (filters.online === '1' && !s.online) return false;
-    if (filters.online === '0' && s.online) return false;
-    if (filters.mode && s.mode !== filters.mode) return false;
-    const seated = s.row > 0 && s.col > 0;
-    if (filters.seat === '1' && !seated) return false;
-    if (filters.seat === '0' && seated) return false;
-    if (kw) {
-      const hay = ((s.name || '') + ' ' + (s.ip || '') + ' ' + (s.id || '')).toLowerCase();
-      if (hay.indexOf(kw) < 0) return false;
-    }
-    return true;
-  });
-}
-function filterActive() { return !!(filters.keyword || filters.online || filters.mode || filters.seat || groupFilter); }
-function updateFilterTip(total) {
-  const all = (lastList || []).length;
-  $('filterTip').textContent = filterActive() ? `筛选出 ${total} 台 / 共 ${all} 台` : `共 ${all} 台`;
-}
-function sortStudents(list) {
-  const cmp = SORTERS[sortKey] || SORTERS.seq;
-  return list.slice().sort((a, b) =>
-    (rankOf(a.group) - rankOf(b.group)) ||
-    (cmp(a, b) * sortDir) ||
-    ((a.seq || 0) - (b.seq || 0)) ||
-    a.id.localeCompare(b.id));
-}
-function updateTimes(list) {
-  $('stuBody').querySelectorAll('td.ts-cell').forEach(td => {
-    const s = list.find(x => x.id === td.dataset.id);
-    if (s) td.textContent = timeAgo(s.last_seen);
-  });
-}
-function updateSortIcons() {
-  document.querySelectorAll('#stuTable th.sortable').forEach(th => {
-    const on = th.dataset.sort === sortKey;
-    th.classList.toggle('active', on);
-    th.querySelector('.sort-ico').textContent = on ? (sortDir === 1 ? ' ▲' : ' ▼') : '';
-  });
-}
-document.querySelectorAll('#stuTable th.sortable').forEach(th => {
-  th.addEventListener('click', () => {
-    const k = th.dataset.sort;
-    if (sortKey === k) sortDir = -sortDir;
-    else { sortKey = k; sortDir = (k === 'seen' || k === 'online') ? -1 : 1; }
-    updateSortIcons();
-    renderStudents(lastList);
-    syncSelection();
-  });
-});
-function verCell(s) {
-  const latest = serverInfo.client_version || '';
-  const v = s.client_version || '';
-  if (!v) return '<span class="hint">未上报</span>';
-  if (latest && versionNewer(latest, v)) return `<span class="badge warn" title="可升级至最新版本 ${esc(latest)}">${esc(v)} ↑</span>`;
-  return `<span class="badge ok">${esc(v)}</span>`;
-}
-function renderStudents(list) {
-  const body = $('stuBody');
-  const all = sortStudents(visibleStudents(list));
-  const total = all.length;
-  const pages = pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 1;
-  if (page > pages) page = pages;
-  if (page < 1) page = 1;
-  const rows = pageSize > 0 ? all.slice((page - 1) * pageSize, page * pageSize) : all;
-  updateFilterTip(total);
-  if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="11" class="empty">${filterActive() ? '没有符合筛选条件的学生机' : '暂无学生机连接，客户端启动后自动出现在此列表'}</td></tr>`;
-    updateSortIcons();
-    renderPager(total, pages);
-    return;
-  }
-  body.innerHTML = rows.map(s => `
-    <tr data-id="${s.id}">
-      <td class="col-chk"><input type="checkbox" class="chk row-chk" data-id="${s.id}" ${s.online ? '' : 'title="该机当前离线，下发后上线即生效"'} /></td>
-      <td class="ellip" title="${esc(s.name || '')}">${esc(s.name || '-')}</td>
-      <td class="id-cell ellip" title="${s.id}">${shortID(s.id)}</td>
-      <td>${esc(s.ip || '-')}</td>
-      <td><span class="dot ${s.online ? 'on' : 'off'}"></span>${s.online ? '在线' : '离线'}</td>
-      <td>
-        <select class="select mode-sel" data-id="${s.id}">
-          <option value="default" ${s.mode === 'default' ? 'selected' : ''}>跟随全局</option>
-          <option value="block_all" ${s.mode === 'block_all' ? 'selected' : ''}>单独封禁</option>
-          <option value="allow_all" ${s.mode === 'allow_all' ? 'selected' : ''}>单独放行</option>
-        </select>
-      </td>
-      <td>${verCell(s)}</td>
-      <td><span class="badge ${s.group ? 'accent' : 'muted'}" title="${esc(s.group || '未分组')}">${esc(s.group || '未分组')}</span></td>
-      <td><button class="btn xs seat-btn ${s.row ? '' : ''}" data-id="${s.id}" title="点击设置座位（行,列）">${s.row ? s.row + '-' + s.col : '未排位'}</button></td>
-      <td class="ts-cell" data-id="${s.id}" style="color:var(--muted);font-size:12px;">${timeAgo(s.last_seen)}</td>
-      <td>
-        <div class="ops">
-          <button class="btn xs" data-act="wake" data-id="${s.id}" title="远程开机（Wake-on-LAN）">开机</button>
-          <button class="btn xs" data-act="shutdown" data-id="${s.id}" title="远程关机">关机</button>
-          <button class="btn xs" data-act="reboot" data-id="${s.id}" title="远程重启">重启</button>
-          <button class="btn xs danger row-del" data-id="${s.id}" title="删除该机的服务端记录">删除</button>
-        </div>
-      </td>
-    </tr>`).join('');
-  updateSortIcons();
-  body.querySelectorAll('.row-chk').forEach(chk => chk.addEventListener('change', () => {
-    chk.checked ? selected.add(chk.dataset.id) : selected.delete(chk.dataset.id);
-    syncSelection();
-  }));
-  body.querySelectorAll('.mode-sel').forEach(sel => sel.addEventListener('change', async () => {
-    try {
-      const d2 = await setMode([sel.dataset.id], sel.value);
-      toast('已下发：' + d2.updated + ' 台 → ' + MODE_LABEL[sel.value], true);
-    } catch (e) {
-      toast('设置失败：' + e.message, false);
-      lastSig = '';
-      loadStudents();
-    }
-  }));
-  body.querySelectorAll('.seat-btn').forEach(btn => btn.addEventListener('click', () => editSeat(btn.dataset.id)));
-  body.querySelectorAll('.ops .btn[data-act]').forEach(btn => btn.addEventListener('click', () => runPowerAction(btn.dataset.act, [btn.dataset.id])));
-  body.querySelectorAll('.row-del').forEach(btn => btn.addEventListener('click', () => deleteStudents([btn.dataset.id])));
-  renderPager(total, pages);
-}
-function renderPager(total, pages) {
-  $('pagerInfo').textContent = total ? `共 ${total} 台 · 第 ${page}/${pages} 页` : '没有符合条件的学生机';
-  $('pageFirst').disabled = $('pagePrev').disabled = page <= 1;
-  $('pageNext').disabled = $('pageLast').disabled = page >= pages;
-  let start = Math.max(1, page - 3), end = Math.min(pages, start + 6);
-  start = Math.max(1, end - 6);
-  let html = '';
-  for (let i = start; i <= end; i++) html += `<button type="button" data-page="${i}" class="${i === page ? 'on' : ''}">${i}</button>`;
-  $('pageNums').innerHTML = html;
-}
-function gotoPage(p) { page = Math.max(1, p); renderStudents(lastList); syncSelection(); }
-
-// 机房布局视图
-function renderLayout(list) {
-  const box = $('layoutGrid');
-  const rows = sortStudents(visibleStudents(list || lastList || []));
-  if (!rows.length) {
-    box.innerHTML = '<div class="empty-state">暂无学生机</div>';
-    $('layoutPending').innerHTML = '';
-    return;
-  }
-  const roomList = [], byGroup = new Map();
-  rows.forEach(s => {
-    const g = s.group || '';
-    if (!byGroup.has(g)) { byGroup.set(g, []); roomList.push(g); }
-    byGroup.get(g).push(s);
-  });
-  let html = '', pending = [];
-  roomList.forEach(g => {
-    const arr = byGroup.get(g);
-    const cfg = roomConfigOf(g);
-    const cols = cfg.cols || DefaultLayoutCols;
-    const cfgRows = cfg.rows || 0;
-    const seated = arr.filter(s => s.row > 0 && s.col > 0);
-    const unseated = arr.filter(s => !(s.row > 0 && s.col > 0));
-    pending = pending.concat(unseated);
-    const need = Math.ceil(arr.length / cols);
-    const totalRows = Math.max(cfgRows, need, seated.length ? Math.ceil(seated.length / cols) : 0, 1);
-    const seatMap = new Map();
-    seated.forEach(s => seatMap.set(s.row + '-' + s.col, s));
-    html += `<div class="layout-group" data-group="${esc(g)}">
-      <div class="layout-group-title">${esc(g || '未分组')}
-        <span>${arr.length} 台 · 已排位 ${seated.length} 台 · ${cols} 列 × ${totalRows} 排</span>
-      </div>
-      <div class="layout-scroll"><div class="seat-grid" style="grid-template-columns:repeat(${cols},minmax(94px,1fr));">`;
-    for (let r = 1; r <= totalRows; r++) {
-      for (let c = 1; c <= cols; c++) {
-        const s = seatMap.get(r + '-' + c);
-        html += s ? seatHTML(s, r, c, g) : `<div class="seat empty" data-row="${r}" data-col="${c}" data-group="${esc(g)}"><span>${r}-${c}</span></div>`;
-      }
-    }
-    html += '</div></div></div>';
-  });
-  box.innerHTML = html;
-  $('layoutPending').innerHTML = pending.length
-    ? `<div class="layout-group-title">待排位 <span>${pending.length} 台未安排座位</span></div>
-       <div class="pending-list">${pending.map(s => `
-         <div class="pending-item">
-           <input type="checkbox" class="chk seat-chk" data-id="${s.id}" ${selected.has(s.id) ? 'checked' : ''} />
-           <span title="${esc(s.name || '')}">${esc(s.name || shortID(s.id))}</span>
-           <span class="seat-meta">${esc(s.ip || '-')}</span>
-         </div>`).join('')}</div>`
-    : '';
-}
-function seatHTML(s, r, c, group) {
-  const on = selected.has(s.id);
-  const tip = `${s.name || shortID(s.id)}｜${s.ip || '-'}｜${MODE_LABEL[s.mode] || s.mode}｜MAC ${s.mac || '无'}`;
-  return `<div class="seat draggable ${on ? 'sel' : ''}" data-id="${s.id}" data-row="${r}" data-col="${c}" data-group="${esc(group || '')}" draggable="true" title="拖动可调整座位">
-    <div class="seat-top">
-      <input type="checkbox" class="chk seat-chk" data-id="${s.id}" ${on ? 'checked' : ''} draggable="false" />
-      <span class="seat-no">${r}-${c}</span>
-      <span class="dot ${s.online ? 'on' : 'off'}" title="${s.online ? '在线' : '离线'}"></span>
-    </div>
-    <div class="seat-name" title="${esc(tip)}">${esc(s.name || shortID(s.id))}</div>
-    <div class="seat-ops">
-      <button class="btn" data-act="wake" data-id="${s.id}" title="远程开机">开机</button>
-      <button class="btn" data-act="shutdown" data-id="${s.id}" title="远程关机">关机</button>
-    </div>
-  </div>`;
-}
-function setView(mode) {
-  viewMode = mode;
-  $('viewListBox').style.display = mode === 'list' ? '' : 'none';
-  $('viewGridBox').style.display = mode === 'grid' ? '' : 'none';
-  $('viewList').classList.toggle('on', mode === 'list');
-  $('viewGrid').classList.toggle('on', mode === 'grid');
-  $('stuListTitle').textContent = mode === 'grid' ? '机房布局' : '学生机列表';
-  $('filterBar').style.display = mode === 'grid' ? 'none' : '';
-  if (mode === 'grid') renderLayout(lastList);
-  else renderStudents(lastList);
-  syncSelection();
-  if (activeView === 'students') {
-    const h = mode === 'grid' ? '#grid' : '#students';
-    if (location.hash !== h) history.replaceState(null, '', h);
-  }
-}
-async function layoutOp(payload) {
-  const d = await api('/api/students/layout', {method: 'POST', body: JSON.stringify(payload)});
-  lastSig = '';
-  await loadStudents();
-  return d;
-}
-async function editSeat(id) {
-  const s = (lastList || []).find(x => x.id === id);
-  if (!s) return;
-  const cur = s.row ? `${s.row},${s.col}` : '';
-  const v = prompt(`设置「${s.name || shortID(id)}」的座位\n格式“行,列”（如 3,5；4 排 12 列时列最大为 12）\n留空表示清除座位`, cur);
-  if (v === null) return;
-  const t = v.trim();
-  if (!t) {
-    try { await layoutOp({action: 'set', ids: [id], row: 0, col: 0}); toast('已清除该机座位', true); }
-    catch (e) { toast('清除座位失败：' + e.message, false); }
-    return;
-  }
-  const m = t.match(/^(\d+)\s*[,，\-—x×\s]\s*(\d+)$/);
-  if (!m) return toast('座位格式无效，请按“行,列”输入（如 3,5）', false);
-  const row = parseInt(m[1], 10), col = parseInt(m[2], 10);
-  if (row < 1 || col < 1 || row > 64 || col > 64) return toast('座位超出范围（1~64）', false);
-  try { await layoutOp({action: 'set', ids: [id], row, col}); toast('已设置座位：' + row + '-' + col, true); }
-  catch (e) { toast('设置座位失败：' + e.message, false); }
-}
-async function deleteStudents(ids) {
-  if (!ids || !ids.length) return;
-  const names = ids.map(id => { const s = lastList.find(x => x.id === id); return s ? (s.name || shortID(id)) : shortID(id); });
-  const msg = names.length === 1
-    ? `确定删除「${names[0]}」的服务端记录？\n（只清除名册条目，该机客户端不受影响；它下次上线会自动重新出现。）`
-    : `确定删除选中的 ${names.length} 台学生机记录？\n（只清除名册条目，这些机器的客户端不受影响；它们下次上线会自动重新出现。）`;
-  if (!confirm(msg)) return;
-  try {
-    const d = await api('/api/students/delete', {method: 'POST', body: JSON.stringify({ids})});
-    toast('已删除 ' + d.deleted + ' 条学生机记录', true);
-    ids.forEach(id => selected.delete(id));
-    lastSig = '';
-    await loadStudents();
-    syncSelection();
-  } catch (e) { toast('删除失败：' + e.message, false); }
-}
-function syncSelection() {
-  const rows = $('stuBody').querySelectorAll('tr[data-id]');
-  let total = 0, checked = 0;
-  rows.forEach(tr => {
-    const chk = tr.querySelector('.row-chk');
-    if (!chk) return;
-    total++;
-    const on = selected.has(tr.dataset.id);
-    if (on) checked++;
-    chk.checked = on;
-    tr.classList.toggle('sel-row', on);
-  });
-  $('layoutGrid').querySelectorAll('.seat[data-id]').forEach(cell => {
-    const on = selected.has(cell.dataset.id);
-    const chk = cell.querySelector('.seat-chk');
-    if (chk) chk.checked = on;
-    cell.classList.toggle('sel', on);
-  });
-  $('layoutPending').querySelectorAll('.seat-chk').forEach(chk => { chk.checked = selected.has(chk.dataset.id); });
-  const all = $('selAll');
-  all.checked = total > 0 && checked === total;
-  all.indeterminate = checked > 0 && checked < total;
-  $('selCount').textContent = selected.size;
-  $('execSelCount').textContent = selected.size + ' 台';
-  $('powerSelCount').textContent = selected.size + ' 台';
-  $('bulkBar').classList.toggle('show', selected.size > 0);
-}
-$('selAll').addEventListener('change', () => {
-  const on = $('selAll').checked;
-  sortStudents(visibleStudents(lastList)).forEach(s => on ? selected.add(s.id) : selected.delete(s.id));
-  syncSelection();
-});
-$('selClear').addEventListener('click', () => { selected.clear(); syncSelection(); });
-$('selDelete').addEventListener('click', () => deleteStudents([...selected]));
-document.querySelectorAll('#bulkBar button[data-mode]').forEach(btn => btn.addEventListener('click', async () => {
-  const ids = [...selected];
-  if (!ids.length) return;
-  btn.disabled = true;
-  try {
-    const d = await setMode(ids, btn.dataset.mode);
-    toast('已下发：' + d.updated + ' 台 → ' + MODE_LABEL[btn.dataset.mode], true);
-    selected.clear();
-    syncSelection();
-  } catch (e) { toast('批量设置失败：' + e.message, false); }
-  finally { btn.disabled = false; }
-}));
-async function setMode(ids, mode) {
-  const d = await api('/api/students/mode', {method: 'POST', body: JSON.stringify({ids, mode})});
-  lastSig = '';
-  return d;
-}
-async function groupOp(op, name, newName) {
-  const d = await api('/api/groups', {method: 'POST', body: JSON.stringify({op, name, new_name: newName || ''})});
-  lastSig = '';
-  if (d.groups) setGroups(d.groups);
-  return d;
-}
-$('groupAdd').addEventListener('click', async () => {
-  const name = $('groupNew').value.trim();
-  if (!name) return toast('请输入分组名称', false);
-  try {
-    await groupOp('create', name);
-    $('groupNew').value = '';
-    $('groupFilter').value = name;
-    groupFilter = name;
-    renderStudents(lastList);
-    syncSelection();
-    toast('已新建分组「' + name + '」', true);
-  } catch (e) { toast('新建失败：' + e.message, false); }
-});
-$('groupRename').addEventListener('click', async () => {
-  const from = $('groupFilter').value;
-  if (!from) return toast('请先在上方选择要重命名的分组', false);
-  const to = $('groupNew').value.trim();
-  if (!to) return toast('请在输入框中填写新名称', false);
-  try {
-    await groupOp('rename', from, to);
-    $('groupNew').value = '';
-    $('groupFilter').value = to;
-    groupFilter = to;
-    renderStudents(lastList);
-    syncSelection();
-    toast('分组已重命名为「' + to + '」', true);
-  } catch (e) { toast('重命名失败：' + e.message, false); }
-});
-$('groupDel').addEventListener('click', async () => {
-  const name = $('groupFilter').value;
-  if (!name) return toast('请先在上方选择要删除的分组', false);
-  if (!confirm('删除分组「' + name + '」？该组学生机将回到"未分组"，不会丢失。')) return;
-  try {
-    await groupOp('delete', name);
-    groupFilter = '';
-    renderStudents(lastList);
-    syncSelection();
-    toast('分组已删除', true);
-  } catch (e) { toast('删除失败：' + e.message, false); }
-});
-$('groupFilter').addEventListener('change', () => {
-  groupFilter = $('groupFilter').value;
-  page = 1;
-  renderStudents(lastList);
-  renderLayout(lastList);
-  syncSelection();
-});
-function applyFilters() {
-  filters.keyword = $('filterKeyword').value;
-  filters.online = $('filterOnline').value;
-  filters.mode = $('filterMode').value;
-  filters.seat = $('filterSeat').value;
-  page = 1;
-  renderStudents(lastList);
-  renderLayout(lastList);
-  syncSelection();
-}
-$('filterKeyword').addEventListener('input', applyFilters);
-$('filterOnline').addEventListener('change', applyFilters);
-$('filterMode').addEventListener('change', applyFilters);
-$('filterSeat').addEventListener('change', applyFilters);
-$('filterReset').addEventListener('click', () => {
-  $('filterKeyword').value = ''; $('filterOnline').value = ''; $('filterMode').value = ''; $('filterSeat').value = '';
-  groupFilter = ''; $('groupFilter').value = '';
-  applyFilters();
-  toast('已重置筛选条件', true);
-});
-$('pageSize').addEventListener('change', () => { pageSize = parseInt($('pageSize').value, 10) || 0; page = 1; renderStudents(lastList); syncSelection(); });
-$('pageNums').addEventListener('click', e => { const b = e.target.closest('button[data-page]'); if (b) gotoPage(parseInt(b.dataset.page, 10)); });
-$('pageFirst').addEventListener('click', () => gotoPage(1));
-$('pagePrev').addEventListener('click', () => gotoPage(page - 1));
-$('pageNext').addEventListener('click', () => gotoPage(page + 1));
-$('pageLast').addEventListener('click', () => gotoPage(1e9));
-$('groupAssignBtn').addEventListener('click', async () => {
-  const ids = [...selected];
-  if (!ids.length) return toast('请先勾选学生机', false);
-  const g = $('groupAssign').value;
-  try {
-    const d = await api('/api/students/group', {method: 'POST', body: JSON.stringify({ids, group: g})});
-    if (d.groups) setGroups(d.groups);
-    lastSig = '';
-    selected.clear();
-    await loadStudents();
-    toast('已把 ' + d.updated + ' 台学生机' + (g ? '移入「' + g + '」' : '移出分组'), true);
-  } catch (e) { toast('分组分配失败：' + e.message, false); }
-});
-$('viewList').addEventListener('click', () => setView('list'));
-$('viewGrid').addEventListener('click', () => setView('grid'));
-
-async function saveLayoutConfig() {
-  const room = currentRoom();
-  try {
-    const d = await api('/api/students/layout', {method: 'POST', body: JSON.stringify({action: 'config', group: room, cols: layoutCols(), rows: layoutRows()})});
-    $('layoutCols').value = d.cols;
-    $('layoutRows').value = d.rows;
-    if (room) roomLayouts[room] = {cols: d.cols, rows: d.rows};
-    else defaultLayout = {cols: d.cols, rows: d.rows};
-    updateLayoutTip();
-    renderLayout(lastList);
-    toast(room ? `已保存机房「${room}」的布局：每行 ${d.cols} 台${d.rows ? ' × ' + d.rows + ' 排' : ''}` : `已保存默认布局：每行 ${d.cols} 台${d.rows ? ' × ' + d.rows + ' 排' : ''}`, true);
-  } catch (e) { toast('保存布局参数失败：' + e.message, false); }
-}
-$('layoutCols').addEventListener('change', saveLayoutConfig);
-$('layoutRows').addEventListener('change', saveLayoutConfig);
-$('layoutSave').addEventListener('click', saveLayoutConfig);
-$('layoutRoom').addEventListener('change', () => { syncRoomInputs(); updateLayoutTip(); renderLayout(lastList); });
-function layoutTargets() {
-  const room = currentRoom();
-  const all = lastList || [];
-  if (room) return all.filter(s => (s.group || '') === room);
-  return visibleStudents(all);
-}
-$('layoutAuto').addEventListener('click', async () => {
-  const ids = layoutTargets().map(s => s.id);
-  if (!ids.length) return toast('当前没有可排位的学生机', false);
-  const cols = layoutCols(), rows = layoutRows(), sort = $('layoutSort').value, room = currentRoom();
-  const sortWord = sort === 'ip' ? '按 IP 地址' : (sort === 'name' ? '按机器名' : '按登记顺序');
-  const cap = rows > 0 ? rows * cols : 0;
-  const tip = rows > 0 ? `每行 ${cols} 台 × ${rows} 排（容量 ${cap} 台）` : `每行 ${cols} 台（行数按人数自动）`;
-  if (cap && ids.length > cap) {
-    if (!confirm(`当前 ${ids.length} 台，按${tip}只能放下 ${cap} 台，多出的 ${ids.length - cap} 台将不排位。继续？`)) return;
-  } else if (!confirm(`按${tip}、${sortWord}排列当前 ${ids.length} 台学生机？\n（${room ? '机房「' + room + '」内' : ''}从第 1 排第 1 座开始）`)) return;
-  try {
-    const d = await layoutOp({action: 'auto', ids, cols, rows, sort});
-    toast('已排位 ' + d.placed + ' 台' + (d.unplaced ? '，' + d.unplaced + ' 台超出容量未排位' : '') + '（' + sortWord + '）', true);
-  } catch (e) { toast('自动排位失败：' + e.message, false); }
-});
-$('layoutClear').addEventListener('click', async () => {
-  const ids = layoutTargets().filter(s => s.row > 0).map(s => s.id);
-  if (!ids.length) return toast('当前没有已排位的学生机', false);
-  if (!confirm(`清除当前 ${ids.length} 台学生机的座位？`)) return;
-  try { const d = await layoutOp({action: 'clear', ids}); toast('已清除 ' + d.updated + ' 台的座位', true); }
-  catch (e) { toast('清空座位失败：' + e.message, false); }
-});
-$('viewGridBox').addEventListener('change', e => {
-  const chk = e.target.closest('.seat-chk');
-  if (!chk) return;
-  chk.checked ? selected.add(chk.dataset.id) : selected.delete(chk.dataset.id);
-  syncSelection();
-});
-function clearDropHints() { $('layoutGrid').querySelectorAll('.drop-target, .drop-bad').forEach(el => el.classList.remove('drop-target', 'drop-bad')); }
-$('layoutGrid').addEventListener('dragstart', e => {
-  const cell = e.target.closest('.seat[data-id]');
-  if (!cell) return;
-  dragId = cell.dataset.id;
-  cell.classList.add('dragging');
-  if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch (err) {} }
-});
-$('layoutGrid').addEventListener('dragend', e => {
-  const cell = e.target.closest('.seat');
-  if (cell) cell.classList.remove('dragging');
-  clearDropHints(); dragId = '';
-});
-$('layoutGrid').addEventListener('dragover', e => {
-  const cell = e.target.closest('.seat');
-  if (!cell || !dragId) return;
-  e.preventDefault();
-  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-  clearDropHints();
-  const src = (lastList || []).find(s => s.id === dragId);
-  if (src) cell.classList.add((src.group || '') === (cell.dataset.group || '') ? 'drop-target' : 'drop-bad');
-});
-$('layoutGrid').addEventListener('dragleave', e => {
-  const cell = e.target.closest('.seat');
-  if (cell) cell.classList.remove('drop-target', 'drop-bad');
-});
-$('layoutGrid').addEventListener('drop', async e => {
-  const cell = e.target.closest('.seat');
-  if (!cell || !dragId) return;
-  e.preventDefault();
-  const id = dragId; dragId = ''; clearDropHints();
-  const row = parseInt(cell.dataset.row, 10), col = parseInt(cell.dataset.col, 10);
-  if (!row || !col) return;
-  const src = (lastList || []).find(s => s.id === id);
-  if (src && (src.group || '') !== (cell.dataset.group || '')) return toast('只能在同一机房内拖动座位（座位号按机房独立编号）', false);
-  try {
-    await layoutOp({action: 'move', id, row, col});
-    toast(`已把「${src ? (src.name || shortID(id)) : id}」移到 ${row}-${col}`, true);
-  } catch (err) { toast('移动座位失败：' + err.message, false); }
-});
-$('viewGridBox').addEventListener('click', e => {
-  const btn = e.target.closest('button[data-act]');
-  if (btn) { runPowerAction(btn.dataset.act, [btn.dataset.id]); return; }
-  const cell = e.target.closest('.seat[data-id]');
-  if (cell && !e.target.closest('input,button')) {
-    const id = cell.dataset.id;
-    if (selected.has(id)) selected.delete(id); else selected.add(id);
-    syncSelection();
-  }
-});
-async function runPowerAction(act, ids) {
-  const word = act === 'wake' ? '远程开机' : (act === 'reboot' ? '远程重启' : '远程关机');
-  try {
-    if (act === 'wake') await doWake(ids);
-    else if (act === 'reboot') await doPowerAction(ids, 'reboot');
-    else await doPowerAction(ids, 'shutdown');
-  } catch (e) { toast(word + '失败：' + e.message, false); }
-}
-
-// ---- 远程电源管理 ----
-const macEdits = {};
-let powerSig = '';
-function renderPowerTable() {
-  const list = lastList || [];
-  const sig = JSON.stringify(list.map(s => [s.id, s.mac || '', s.online]));
-  if (sig === powerSig) return;
-  powerSig = sig;
-  const body = $('powerBody');
-  if (!list.length) { body.innerHTML = '<tr><td colspan="5" class="empty">暂无学生机</td></tr>'; return; }
-  body.innerHTML = list.map(s => {
-    const mac = macEdits[s.id] !== undefined ? macEdits[s.id] : (s.mac || '');
-    return `<tr data-id="${s.id}">
-      <td class="ellip" title="${esc(s.name || '')}">${esc(s.name || '-')}</td>
-      <td>${esc(s.ip || '-')}</td>
-      <td><span class="dot ${s.online ? 'on' : 'off'}"></span>${s.online ? '在线' : '离线'}</td>
-      <td><input class="mac-in" data-id="${s.id}" value="${esc(mac)}" placeholder="AA:BB:CC:DD:EE:FF" /></td>
-      <td><div class="ops">
-        <button class="btn xs" data-act="save" data-id="${s.id}">保存MAC</button>
-        <button class="btn xs" data-act="wake" data-id="${s.id}">开机</button>
-        <button class="btn xs danger" data-act="shutdown" data-id="${s.id}">关机</button>
-      </div></td>
-    </tr>`;
-  }).join('');
-}
-function collectMacs() {
-  const out = {};
-  $('powerBody').querySelectorAll('.mac-in').forEach(inp => { const v = inp.value.trim(); if (v) out[inp.dataset.id] = v; });
-  return out;
-}
-function renderPowerResults(results) {
-  const box = $('powerResult');
-  if (!results || !results.length) { box.innerHTML = ''; return; }
-  box.innerHTML = results.map(r => `<div class="power-item ${r.ok ? 'ok' : 'err'}">
-    <span class="nm">${esc(r.name || r.id || '手动指定')}</span>
-    ${r.mac ? `<span class="mac">${esc(r.mac)}</span>` : ''}
-    <span>${esc(r.msg || '')}</span></div>`).join('');
-}
-async function doWake(ids, rawMAC) {
-  const d = await api('/api/power/wake', {method: 'POST', body: JSON.stringify({ids, macs: collectMacs(), mac: rawMAC || '', broadcast: $('powerBcast').value.trim()})});
-  renderPowerResults(d.results || []);
-  toast('魔术包已发送 ' + d.sent + '/' + d.total + ' 台', d.sent > 0);
-  lastSig = '';
-  loadStudents();
-}
-async function doPowerAction(ids, kind) {
-  const word = kind === 'reboot' ? '重启' : '关机';
-  let delay = parseInt($('powerDelay').value, 10);
-  if (isNaN(delay) || delay < 0) delay = 0;
-  if (delay > 600) delay = 600;
-  const force = $('powerForce').checked;
-  if (!confirm(`确定对 ${ids.length} 台学生机执行远程${word}？`)) return;
-  const d = await api('/api/power/action', {method: 'POST', body: JSON.stringify({ids, kind, delay, force})});
-  const skip = d.skipped ? '，跳过离线 ' + d.skipped + ' 台' : '';
-  toast('已下发远程' + word + '：' + d.targets + ' 台（' + delay + ' 秒后执行）' + skip, true);
-  loadExecTasks();
-}
-$('powerWake').addEventListener('click', async () => {
-  const ids = [...selected]; if (!ids.length) return toast('请先在学生机列表勾选目标机器', false);
-  try { await doWake(ids); } catch (e) { toast('远程开机失败：' + e.message, false); }
-});
-$('powerShutdown').addEventListener('click', async () => {
-  const ids = [...selected]; if (!ids.length) return toast('请先在学生机列表勾选目标机器', false);
-  try { await doPowerAction(ids, 'shutdown'); } catch (e) { toast('远程关机失败：' + e.message, false); }
-});
-$('powerReboot').addEventListener('click', async () => {
-  const ids = [...selected]; if (!ids.length) return toast('请先在学生机列表勾选目标机器', false);
-  try { await doPowerAction(ids, 'reboot'); } catch (e) { toast('远程重启失败：' + e.message, false); }
-});
-$('powerWakeRaw').addEventListener('click', async () => {
-  const mac = $('powerRawMAC').value.trim(); if (!mac) return toast('请填写要唤醒的 MAC 地址', false);
-  try { await doWake([], mac); } catch (e) { toast('远程开机失败：' + e.message, false); }
-});
-$('powerBody').addEventListener('input', e => { const inp = e.target.closest('.mac-in'); if (inp) macEdits[inp.dataset.id] = inp.value; });
-$('powerBody').addEventListener('click', async e => {
-  const btn = e.target.closest('button[data-act]');
-  if (!btn) return;
-  const id = btn.dataset.id, act = btn.dataset.act;
-  if (act === 'save') {
-    const inp = $('powerBody').querySelector('.mac-in[data-id="' + id + '"]');
-    const mac = inp ? inp.value.trim() : '';
-    try {
-      await api('/api/students/mac', {method: 'POST', body: JSON.stringify({id, mac})});
-      toast(mac ? '已保存 MAC：' + mac : '已清除手动 MAC（改用客户端上报值）', true);
-      lastSig = ''; await loadStudents();
-    } catch (err) { toast('保存失败：' + err.message, false); }
-    return;
-  }
-  if (act === 'wake') { try { await doWake([id]); } catch (err) { toast('远程开机失败：' + err.message, false); } return; }
-  if (act === 'shutdown') { try { await doPowerAction([id], 'shutdown'); } catch (err) { toast('远程关机失败：' + err.message, false); } }
-});
-
-// ==================== 进程名单（黑名单 / 白名单） ====================
-let blacklist = [];
-let systemProcs = [];
-let procMode = 'blacklist';
-let procHiddenSys = 0;
-let procRenderedSig = '';
-let procSummary = [], procSelected = '', procDetailRows = [];
-let procSelStudents = new Set();
-let procDetailPage = 1;
-const procDetailPageSize = 20;
-let procSearchTimer = null;
-$('procShowSys').checked = localStorage.getItem('urlblock_proc_show_sys') === '1';
-
-function procModeListLabel(m) { return m === 'whitelist' ? '白名单' : '黑名单'; }
-function setProcModeUI(m) {
-  procMode = m === 'whitelist' ? 'whitelist' : 'blacklist';
-  const wl = procMode === 'whitelist';
-  document.querySelectorAll('#procModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === procMode));
-  $('procH2').textContent = wl ? '进程白名单' : '进程黑名单';
-  $('procDesc').textContent = wl
-    ? '仅名单内进程允许运行，其余进程自动结束（系统关键进程与系统进程列表默认放行）'
-    : '名单内进程在学生机上自动结束（系统关键进程与客户端自身已保护）';
-  $('procModeHint').textContent = wl
-    ? '仅放行名单内进程，系统进程列表默认放行，其余进程自动结束'
-    : '结束名单内进程，其余正常运行';
-  $('procBlInput').placeholder = wl
-    ? '允许运行的进程名如 chrome.exe，或关键字 kw:teach（回车添加）'
-    : '进程名如 chrome.exe，或关键字 kw:game（回车添加）';
-  $('procBlAdd').textContent = wl ? '加入白名单' : '加入黑名单';
-  $('procBlHint').innerHTML = wl
-    ? '修改后立即随规则载荷下发（秒级生效），客户端每 2 秒检查一次并结束不在白名单内的进程（系统关键进程与上方系统进程列表默认放行）。支持<b>进程名</b>（<code>chrome.exe</code>，精确匹配）与<b>关键字</b>（<code>kw:teach</code>，进程名包含该关键字即放行，至少 2 个字符）。名单为空时会结束除系统进程外的全部进程，请谨慎使用。'
-    : '修改后立即随规则载荷下发（秒级生效），客户端每 2 秒检查一次并结束命中进程。支持<b>进程名</b>（<code>chrome.exe</code>，精确匹配）与<b>关键字</b>（<code>kw:game</code>，进程名包含该关键字即命中，至少 2 个字符）。系统关键进程与客户端自身始终受保护。下方「按进程统计学生机」可查看每个进程分别有哪些学生机在运行。';
-  procRenderedSig = '';
-  setBlacklistLocal(blacklist);
-  renderProcDetail();
-  if (activeView === 'process') $('pageTitle').textContent = wl ? '进程白名单' : '进程黑名单';
-}
-function setBlacklistLocal(list) {
-  blacklist = list || [];
-  const wl = procMode === 'whitelist';
-  $('navProcCount').textContent = blacklist.length;
-  $('ovProcs').textContent = blacklist.length;
-  $('procBlCount').textContent = blacklist.length + ' 个';
-  $('procBlCount').className = 'badge ' + (wl ? 'accent' : 'danger');
-  const sig = procMode + '|' + JSON.stringify(blacklist);
-  if (sig === procRenderedSig) return;
-  procRenderedSig = sig;
-  const box = $('procBlList');
-  const tag = n => {
-    const kw = n.startsWith('kw:');
-    const tip = wl
-      ? (kw ? '关键字白名单：进程名包含该词即放行' : '进程名精确匹配（白名单放行）')
-      : (kw ? '关键字黑名单：进程名包含该词即结束' : '进程名精确匹配');
-    return `<span class="proc-tag" title="${tip}">${kw ? '<b>关键字</b> ' : ''}${esc(n)}<button type="button" data-name="${esc(n)}" title="${wl ? '移出白名单' : '移出黑名单'}">×</button></span>`;
-  };
-  box.innerHTML = blacklist.length
-    ? blacklist.map(tag).join('')
-    : `<span class="hint">${wl ? '白名单为空：除系统进程外全部进程都会被结束' : '黑名单为空：当前不封禁任何进程'}</span>`;
-  box.querySelectorAll('button[data-name]').forEach(b => b.addEventListener('click', () => updateBlacklist('remove', [b.dataset.name])));
-}
-async function updateBlacklist(action, names) {
-  try {
-    const wl = procMode === 'whitelist';
-    const d = await api('/api/processes/blacklist', {method: 'POST', body: JSON.stringify({action, names})});
-    setBlacklistLocal(d.blacklist || []);
-    if (d.rejected && d.rejected.length) toast('部分未加入：' + d.rejected.join('、'), false);
-    else {
-      const label = wl ? '白名单' : '黑名单';
-      toast(action === 'remove' ? '已移出' + label : action === 'set' ? '已更新名单并下发' : '已加入' + label + '并下发', true);
-    }
-    await loadProcesses();
-  } catch (e) { toast('操作失败：' + e.message, false); }
-}
-$('procBlAdd').addEventListener('click', () => {
-  const v = $('procBlInput').value.trim();
-  if (!v) return toast('请输入进程名', false);
-  updateBlacklist('add', [v]).then(() => { $('procBlInput').value = ''; });
-});
-$('procBlInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('procBlAdd').click(); } });
-async function switchProcMode(target) {
-  if (target === procMode) return;
-  const d = await api('/api/processes/blacklist', {method: 'POST', body: JSON.stringify({action: 'mode', mode: target, names: []})});
-  if (d.blacklist) blacklist = d.blacklist;
-  setProcModeUI(d.mode || target);
-  toast('已切换为' + (procMode === 'whitelist' ? '进程白名单' : '进程黑名单') + '并下发', true);
-  await loadProcesses();
-}
-document.querySelectorAll('#procModeSeg button').forEach(b => b.addEventListener('click', async () => {
-  if (b.dataset.mode === procMode) return;
-  if (b.dataset.mode === 'whitelist' && !confirm('切换为白名单模式：仅名单内进程允许运行，系统进程列表默认放行，其余进程将被结束。\n确定切换并立即下发？')) return;
-  try { await switchProcMode(b.dataset.mode); }
-  catch (e) { toast('切换模式失败：' + e.message, false); }
-}));
-
-// ---- 系统进程清单（默认不在进程统计中显示，白名单模式下默认放行）----
-function renderProcSysList() {
-  const box = $('procSysList');
-  if (!systemProcs.length) {
-    box.innerHTML = '<div class="sys-empty">系统进程列表为空：下方统计将显示全部进程，白名单模式下也不再默认放行系统进程</div>';
-    return;
-  }
-  box.innerHTML = systemProcs.map((n, i) => `<div class="sys-row">
-    <span class="ord">${i + 1}</span>
-    <span class="nm" title="${esc(n)}">${esc(n)}</span>
-    <button class="btn xs" type="button" data-name="${esc(n)}" title="从系统进程清单移出">移出</button>
-  </div>`).join('');
-  box.querySelectorAll('button[data-name]').forEach(b => b.addEventListener('click', () => updateSystemProcs('remove', [b.dataset.name])));
-}
-function setSystemProcsLocal(list) {
-  const next = list || [];
-  const same = JSON.stringify(next) === JSON.stringify(systemProcs);
-  systemProcs = next;
-  $('procSysCount').textContent = systemProcs.length + ' 个';
-  if (same) return;
-  renderProcSysList();
-  renderProcSysSelect();
-}
-function renderProcSysSelect() {
-  const sel = $('procSysSelect');
-  if (!sel) return;
-  const opts = procSummary.map(it => it.name).filter(n => !systemProcs.includes(n));
-  const sig = opts.join('|');
-  if (sel.dataset.sig !== sig) {
-    const cur = sel.value;
-    sel.dataset.sig = sig;
-    sel.innerHTML = '<option value="">' + (opts.length ? '从当前上报的进程中选择…' : '（当前无可选进程）') + '</option>'
-      + opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-    if (cur && opts.includes(cur)) sel.value = cur;
-  }
-  $('procSysSelectAdd').disabled = !sel.value;
-}
-async function updateSystemProcs(action, names) {
-  try {
-    const d = await api('/api/processes/system', {method: 'POST', body: JSON.stringify({action, names})});
-    setSystemProcsLocal(d.system_processes || []);
-    if (d.rejected && d.rejected.length) toast('部分未加入：' + d.rejected.join('、'), false);
-    else {
-      const msg = action === 'remove' ? '已从清单移出（恢复进程统计显示）'
-        : action === 'reset' ? '已恢复默认系统进程清单'
-        : '已排除进程统计（默认不在统计中显示）';
-      toast(msg, true);
-    }
-    await loadProcesses();
-  } catch (e) { toast('操作失败：' + e.message, false); }
-}
-$('procSysAdd').addEventListener('click', () => {
-  const v = $('procSysInput').value.trim();
-  if (!v) return toast('请输入进程名', false);
-  updateSystemProcs('add', [v]).then(() => { $('procSysInput').value = ''; });
-});
-$('procSysInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('procSysAdd').click(); } });
-$('procSysSelect').addEventListener('change', () => { $('procSysSelectAdd').disabled = !$('procSysSelect').value; });
-$('procSysSelectAdd').addEventListener('click', () => {
-  const v = $('procSysSelect').value;
-  if (!v) return toast('请先选择要添加的进程', false);
-  updateSystemProcs('add', [v]);
-});
-$('procSysReset').addEventListener('click', () => {
-  if (!confirm('确定恢复默认系统进程列表？当前自定义的增删将被覆盖。')) return;
-  updateSystemProcs('reset', []);
-});
-$('procShowSys').addEventListener('change', () => {
-  localStorage.setItem('urlblock_proc_show_sys', $('procShowSys').checked ? '1' : '0');
-  loadProcesses();
-});
-
-async function loadProcesses() {
-  if (!authed) return;
-  try {
-    const q = ($('procSearch').value || '').trim();
-    const showSys = $('procShowSys').checked;
-    const d = await api('/api/processes/summary?q=' + encodeURIComponent(q) + (showSys ? '&include_system=1' : ''));
-    procSummary = d.items || [];
-    procHiddenSys = d.hidden_system || 0;
-    if (d.blacklist) setBlacklistLocal(d.blacklist);
-    if (d.process_mode && d.process_mode !== procMode) {
-      if (d.blacklist) blacklist = d.blacklist;
-      setProcModeUI(d.process_mode);
-    }
-    setSystemProcsLocal(d.system_processes || []);
-    $('procHiddenInfo').textContent = (!showSys && procHiddenSys) ? `已隐藏 ${procHiddenSys} 个系统进程` : '';
-    $('procUpdated').textContent = '最近上报 ' + timeAgo(d.updated);
-    const names = procSummary.map(x => x.name);
-    if (!procSelected || !names.includes(procSelected)) {
-      procSelected = names.length ? names[0] : '';
-      procDetailPage = 1;
-      procSelStudents.clear();
-    }
-    renderProcSummary();
-    await loadProcDetail();
-  } catch {}
-}
-function renderProcSummary() {
-  const box = $('procMasterList');
-  $('procNameCount').textContent = procSummary.length + ' 个进程';
-  if (!procSummary.length) {
-    box.innerHTML = `<div class="master-empty">${($('procSearch').value || '').trim() ? '没有匹配的进程' : (procHiddenSys ? `当前上报的进程均属于系统进程（已隐藏 ${procHiddenSys} 个），勾选「显示系统进程」可查看` : '暂无进程上报，学生机客户端上线后自动出现')}</div>`;
-    renderProcSysSelect();
-    return;
-  }
-  box.innerHTML = procSummary.map(it => `
-    <div class="master-item ${it.name === procSelected ? 'active' : ''}" data-name="${esc(it.name)}" title="${esc(it.name)}">
-      <span class="master-name mono">${esc(it.name)}</span>
-      <span class="master-meta">${it.system ? '系统 · ' : ''}${it.students} 台${it.instances > it.students ? ' · ' + it.instances + ' 实例' : ''}</span>
-    </div>`).join('');
-  box.querySelectorAll('.master-item').forEach(el => el.addEventListener('click', () => {
-    if (procSelected === el.dataset.name) return;
-    procSelected = el.dataset.name;
-    procDetailPage = 1;
-    procSelStudents.clear();
-    renderProcSummary();
-    loadProcDetail();
-  }));
-  renderProcSysSelect();
-}
-async function loadProcDetail() {
-  if (!procSelected) {
-    procDetailRows = [];
-    renderProcDetail();
-    return;
-  }
-  try {
-    const d = await api('/api/processes?name=' + encodeURIComponent(procSelected));
-    const rows = [];
-    for (const h of (d.hosts || [])) {
-      for (const p of (h.procs || [])) {
-        if (p.name !== procSelected) continue;
-        rows.push({
-          id: h.id, student: h.name || shortID(h.id), ip: h.ip || '', online: !!h.online,
-          updated: h.updated, count: p.count, pids: p.pids || []
-        });
-      }
-    }
-    rows.sort((a, b) => (b.online - a.online) || a.student.localeCompare(b.student, 'zh-Hans-CN'));
-    procDetailRows = rows;
-    renderProcDetail();
-  } catch {}
-}
-function renderProcDetail() {
-  const head = $('procDetailHead');
-  const body = $('procBody');
-  const name = procSelected;
-  if (!name) {
-    head.innerHTML = '<span class="hint">点击左侧进程名，查看运行该进程的学生机</span>';
-    body.innerHTML = '<tr><td colspan="6" class="empty">暂无数据</td></tr>';
-    $('procPagerInfo').textContent = '';
-    $('procPrev').disabled = $('procNext').disabled = true;
-    $('procBulkBar').classList.remove('show');
-    return;
-  }
-  const total = procDetailRows.length;
-  const pages = Math.max(1, Math.ceil(total / procDetailPageSize));
-  if (procDetailPage > pages) procDetailPage = pages;
-  if (procDetailPage < 1) procDetailPage = 1;
-  const rows = procDetailRows.slice((procDetailPage - 1) * procDetailPageSize, procDetailPage * procDetailPageSize);
-  const ids = new Set(procDetailRows.map(r => r.id));
-  for (const id of [...procSelStudents]) if (!ids.has(id)) procSelStudents.delete(id);
-  const inBl = blacklist.includes(name);
-  const inSys = systemProcs.includes(name);
-  const wl = procMode === 'whitelist';
-  const listName = procModeListLabel(procMode);
-  head.innerHTML = `<span class="detail-title mono">${esc(name)}</span>
-    <span class="badge accent">${total} 台学生机运行</span>
-    ${inSys ? '<span class="badge">已排除统计</span>' : ''}
-    ${inBl ? `<span class="badge ${wl ? 'ok' : 'danger'}">${wl ? '已在白名单' : '已加入黑名单'}</span>` : ''}
-    <span class="sp"></span>
-    <button class="btn sm" id="procDetailSys" type="button" title="系统进程默认不参与进程统计；白名单模式下默认放行">${inSys ? '恢复进程统计' : '排除进程统计'}</button>
-    ${inBl ? '' : `<button class="btn sm ${wl ? '' : 'danger'}" id="procDetailBlock" type="button">加入${listName}</button>`}`;
-  const blBtn = $('procDetailBlock');
-  if (blBtn) blBtn.addEventListener('click', () => updateBlacklist('add', [name]));
-  const sysBtn = $('procDetailSys');
-  if (sysBtn) sysBtn.addEventListener('click', () => updateSystemProcs(inSys ? 'remove' : 'add', [name]));
-  if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="6" class="empty">当前没有学生机运行该进程</td></tr>';
-  } else {
-    body.innerHTML = rows.map(r => `<tr data-id="${esc(r.id)}">
-      <td class="col-chk"><input type="checkbox" class="chk proc-chk" data-id="${esc(r.id)}" /></td>
-      <td><div class="ellip" title="${esc(r.student)}">${esc(r.student)}</div><div class="cell-sub"><span class="dot ${r.online ? 'on' : 'off'}"></span>${esc(r.ip || '-')}</div></td>
-      <td>${r.count}</td>
-      <td class="id-cell ellip" title="${esc(r.pids.join(', '))}">${esc(r.pids.slice(0, 4).join(', '))}${r.pids.length > 4 ? ' …' : ''}</td>
-      <td class="cell-sub" style="margin:0;">${timeAgo(r.updated)}</td>
-      <td><div class="ops">
-        <button class="btn xs danger proc-kill-one" data-id="${esc(r.id)}">结束进程</button>
-      </div></td>
-    </tr>`).join('');
-  }
-  $('procPagerInfo').textContent = total ? `共 ${total} 台学生机 · 第 ${procDetailPage}/${pages} 页` : '';
-  $('procPrev').disabled = procDetailPage <= 1;
-  $('procNext').disabled = procDetailPage >= pages;
-  body.querySelectorAll('.proc-chk').forEach(c => c.addEventListener('change', () => {
-    c.checked ? procSelStudents.add(c.dataset.id) : procSelStudents.delete(c.dataset.id);
-    syncProcSelection();
-  }));
-  body.querySelectorAll('.proc-kill-one').forEach(b => b.addEventListener('click', () => {
-    killProcesses([{id: b.dataset.id, names: [procSelected]}]);
-  }));
-  syncProcSelection();
-}
-function syncProcSelection() {
-  $('procBody').querySelectorAll('tr[data-id]').forEach(tr => {
-    const on = procSelStudents.has(tr.dataset.id);
-    const c = tr.querySelector('.proc-chk');
-    if (c) c.checked = on;
-    tr.classList.toggle('sel-row', on);
-  });
-  const allChk = $('procSelAll');
-  const chks = $('procBody').querySelectorAll('.proc-chk');
-  const checked = [...chks].filter(c => c.checked).length;
-  allChk.checked = chks.length > 0 && checked === chks.length;
-  allChk.indeterminate = checked > 0 && checked < chks.length;
-  $('procSelCount').textContent = procSelStudents.size;
-  $('procBulkBar').classList.toggle('show', procSelStudents.size > 0);
-}
-$('procSelAll').addEventListener('change', () => {
-  const on = $('procSelAll').checked;
-  $('procBody').querySelectorAll('.proc-chk').forEach(c => {
-    on ? procSelStudents.add(c.dataset.id) : procSelStudents.delete(c.dataset.id);
-    c.checked = on;
-  });
-  syncProcSelection();
-});
-$('procSelClear').addEventListener('click', () => { procSelStudents.clear(); syncProcSelection(); });
-$('procSearch').addEventListener('input', () => {
-  clearTimeout(procSearchTimer);
-  procSearchTimer = setTimeout(() => { procDetailPage = 1; loadProcesses(); }, 260);
-});
-$('procPrev').addEventListener('click', () => { procDetailPage = Math.max(1, procDetailPage - 1); renderProcDetail(); });
-$('procNext').addEventListener('click', () => { procDetailPage++; renderProcDetail(); });
-async function killProcesses(targets) {
-  if (!targets.length) return toast('请先选择要结束进程的学生机', false);
-  const name = procSelected;
-  if (!name) return;
-  if (!confirm(`确定在 ${targets.length} 台学生机上结束进程「${name}」？`)) return;
-  try {
-    const d = await api('/api/processes/kill', {method: 'POST', body: JSON.stringify({targets})});
-    toast('已下发结束进程「' + name + '」：' + d.targets + ' 台' + (d.skipped ? '，跳过离线 ' + d.skipped + ' 台' : ''), true);
-    procSelStudents.clear();
-    syncProcSelection();
-    loadExecTasks();
-  } catch (e) { toast('结束进程失败：' + e.message, false); }
-}
-$('procKillSel').addEventListener('click', () => {
-  if (!procSelected) return toast('请先选择进程', false);
-  killProcesses([...procSelStudents].map(id => ({id, names: [procSelected]})));
-});
-
-// ==================== 网页访问监控（按根域名统计） ====================
-let urlSummary = [], urlSelected = '', urlDetailRows = [];
-let urlSelStudents = new Set();
-let urlDetailPage = 1;
-const urlDetailPageSize = 20;
-let urlSearchTimer = null;
-let urlRuleMode = 'blacklist'; // 当前网址名单模式（来自 /api/urls/summary），决定详情按钮加入哪个名单
-let urlIgnore = [], urlIgnoreSaved = [];
-function urlIgnoreDirty() { return JSON.stringify(urlIgnore) !== JSON.stringify(urlIgnoreSaved); }
-function renderUrlIgnore() {
-  const box = $('urlIgnoreList');
-  $('urlIgnoreCount').textContent = urlIgnore.length + ' 个关键字';
-  $('urlIgnoreDirty').style.display = urlIgnoreDirty() ? 'inline' : 'none';
-  if (!urlIgnore.length) {
-    box.innerHTML = '<span class="hint">监控白名单为空：学生机上打开的网页都会记录并显示</span>';
-    return;
-  }
-  box.innerHTML = urlIgnore.map((k, i) => `<span class="proc-tag" style="background:#EAF6F1;border-color:#BFE3D4;color:#0B6B56;" title="网址包含「${esc(k)}」即不在监控中显示（关闭窗口时也不会出现）">${esc(k)}<button type="button" data-igi="${i}" title="移出监控白名单">×</button></span>`).join('');
-  box.querySelectorAll('button[data-igi]').forEach(b => b.addEventListener('click', () => {
-    urlIgnore.splice(Number(b.dataset.igi), 1);
-    renderUrlIgnore();
-  }));
-}
-async function loadUrlIgnore() {
-  if (!authed) return;
-  try {
-    const d = await api('/api/urls/ignore');
-    urlIgnore = d.keywords || [];
-    urlIgnoreSaved = [...urlIgnore];
-    renderUrlIgnore();
-  } catch {}
-}
-function addUrlIgnore() {
-  const raw = $('urlIgnoreInput').value;
-  const parts = raw.split(/[\n,，;；]+/).map(x => x.trim()).filter(Boolean);
-  if (!parts.length) return toast('请输入要加入监控白名单的网址或关键字', false);
-  let added = 0;
-  for (const p of parts) {
-    const k = p.toLowerCase();
-    if (k.length > 200) { toast('关键字过长（最多 200 字符）', false); continue; }
-    if (urlIgnore.some(x => x.toLowerCase() === k)) continue;
-    urlIgnore.push(k);
-    added++;
-  }
-  $('urlIgnoreInput').value = '';
-  renderUrlIgnore();
-  if (added) toast('已添加 ' + added + ' 条到监控白名单（未保存），点击「保存并下发」生效', true);
-}
-async function saveUrlIgnore() {
-  try {
-    const d = await api('/api/urls/ignore', {method: 'POST', body: JSON.stringify({keywords: urlIgnore})});
-    urlIgnore = d.keywords || urlIgnore;
-    urlIgnoreSaved = [...urlIgnore];
-    renderUrlIgnore();
-    toast('监控白名单已保存并下发（' + urlIgnore.length + ' 条），学生机立即生效', true);
-    await loadUrls();
-  } catch (e) { toast('保存失败：' + e.message, false); }
-}
-$('urlIgnoreAdd').addEventListener('click', addUrlIgnore);
-$('urlIgnoreInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addUrlIgnore(); } });
-$('urlIgnoreSave').addEventListener('click', saveUrlIgnore);
-$('urlIgnoreReset').addEventListener('click', () => { urlIgnore = [...urlIgnoreSaved]; renderUrlIgnore(); });
-// 监控白名单（只影响网页访问监控的显示/关闭窗口）与网址白名单（学生允许访问）是两份独立名单
-function domainInMonitorWhitelist(domain) {
-  const d = String(domain || '').toLowerCase();
-  return !!d && urlIgnore.some(k => k && d.includes(k));
-}
-function addDomainToMonitorWhitelist(domain) {
-  const k = String(domain || '').toLowerCase().trim();
-  if (!k) return;
-  if (domainInMonitorWhitelist(k)) return toast('该域名已在监控白名单中', true);
-  urlIgnore.push(k);
-  renderUrlIgnore();
-  renderUrlDetail();
-  toast('已加入监控白名单草稿（未保存），请在「监控白名单」卡片点击「保存并下发」生效', true);
-}
-
-function browserLabel(b) {
-  if (b === 'chrome') return '<span class="browser-tag chrome">Chrome</span>';
-  if (b === 'edge') return '<span class="browser-tag edge">Edge</span>';
-  return '<span class="browser-tag web">代理</span>';
-}
-async function loadUrls() {
-  if (!authed) return;
-  try {
-    const q = ($('urlSearch').value || '').trim();
-    const d = await api('/api/urls/summary?q=' + encodeURIComponent(q));
-    urlSummary = d.items || [];
-    if (d.rule_mode) urlRuleMode = d.rule_mode === 'whitelist' ? 'whitelist' : 'blacklist';
-    const doms = urlSummary.map(x => x.domain);
-    if (!urlSelected || !doms.includes(urlSelected)) {
-      urlSelected = doms.length ? doms[0] : '';
-      urlDetailPage = 1;
-      urlSelStudents.clear();
-    }
-    $('navUrlCount').textContent = urlSummary.length;
-    $('ovUrls').textContent = urlSummary.length;
-    renderUrlSummary();
-    await loadUrlDetail();
-  } catch {}
-}
-function renderUrlSummary() {
-  const box = $('urlMasterList');
-  $('urlDomainCount').textContent = urlSummary.length + ' 个域名';
-  if (!urlSummary.length) {
-    box.innerHTML = `<div class="master-empty">${($('urlSearch').value || '').trim() ? '没有匹配的域名' : '暂无访问记录，学生机打开网页后自动出现'}</div>`;
-    return;
-  }
-  box.innerHTML = urlSummary.map(it => `
-    <div class="master-item ${it.domain === urlSelected ? 'active' : ''}" data-domain="${esc(it.domain)}" title="${esc(it.domain)}">
-      <span class="master-name" style="font-family:var(--mono);font-size:12.5px;">${esc(it.domain)}</span>
-      <span class="master-meta">${it.students} 台 · ${it.visits} 次</span>
-    </div>`).join('');
-  box.querySelectorAll('.master-item').forEach(el => el.addEventListener('click', () => {
-    if (urlSelected === el.dataset.domain) return;
-    urlSelected = el.dataset.domain;
-    urlDetailPage = 1;
-    urlSelStudents.clear();
-    renderUrlSummary();
-    loadUrlDetail();
-  }));
-}
-async function loadUrlDetail() {
-  if (!urlSelected) {
-    urlDetailRows = [];
-    renderUrlDetail();
-    return;
-  }
-  try {
-    const d = await api('/api/urls?domain=' + encodeURIComponent(urlSelected));
-    const byStu = new Map();
-    for (const r of (d.rows || [])) {
-      let s = byStu.get(r.id);
-      if (!s) {
-        s = {id: r.id, student: r.name || shortID(r.id), ip: r.ip || '', online: !!r.online,
-             visits: 0, pages: 0, urls: new Set(), browsers: new Set(), last: ''};
-        byStu.set(r.id, s);
-      }
-      s.visits += r.count;
-      s.urls.add(r.url);
-      if (r.browser) s.browsers.add(r.browser);
-      if (!s.last || r.last > s.last) s.last = r.last;
-      if (r.name) s.student = r.name;
-      if (r.online) s.online = true;
-    }
-    urlDetailRows = [...byStu.values()].map(s => ({
-      id: s.id, student: s.student, ip: s.ip, online: s.online,
-      visits: s.visits, pages: s.urls.size, browsers: [...s.browsers], last: s.last
-    }));
-    urlDetailRows.sort((a, b) => (b.online - a.online) || (b.visits - a.visits) || a.student.localeCompare(b.student, 'zh-Hans-CN'));
-    renderUrlDetail();
-  } catch {}
-}
-function renderUrlDetail() {
-  const head = $('urlDetailHead');
-  const body = $('urlBody');
-  const domain = urlSelected;
-  if (!domain) {
-    head.innerHTML = '<span class="hint">点击左侧域名，查看访问过该域名的学生机</span>';
-    body.innerHTML = '<tr><td colspan="7" class="empty">暂无数据</td></tr>';
-    $('urlPagerInfo').textContent = '';
-    $('urlPrev').disabled = $('urlNext').disabled = true;
-    $('urlBulkBar').classList.remove('show');
-    return;
-  }
-  const total = urlDetailRows.length;
-  const totalVisits = urlDetailRows.reduce((s, r) => s + r.visits, 0);
-  const pages = Math.max(1, Math.ceil(total / urlDetailPageSize));
-  if (urlDetailPage > pages) urlDetailPage = pages;
-  if (urlDetailPage < 1) urlDetailPage = 1;
-  const rows = urlDetailRows.slice((urlDetailPage - 1) * urlDetailPageSize, urlDetailPage * urlDetailPageSize);
-  const ids = new Set(urlDetailRows.map(r => r.id));
-  for (const id of [...urlSelStudents]) if (!ids.has(id)) urlSelStudents.delete(id);
-  const wl = urlRuleMode === 'whitelist';
-  const urlListTarget = wl ? '白名单' : '黑名单';
-  const ruleBtnLabel = wl ? '加入网址白名单（允许访问）' : '加入网址黑名单';
-  const ruleBtnTitle = wl
-    ? '加入「网址白名单」：学生允许访问的页面（与监控白名单无关），需到「网址白名单」页点击「保存并下发」'
-    : '加入「网址黑名单」：需要拦截的网址（与监控白名单无关），需到「网址黑名单」页点击「保存并下发」';
-  const inMonWl = domainInMonitorWhitelist(domain);
-  head.innerHTML = `<span class="detail-title" style="font-family:var(--mono);font-size:14px;">${esc(domain)}</span>
-    <span class="badge accent">${total} 台学生机访问</span>
-    <span class="badge muted">共 ${totalVisits} 次</span>
-    <span class="sp"></span>
-    <button class="btn sm" id="urlDetailIgnore" type="button" ${inMonWl ? 'disabled' : ''} title="加入「监控白名单」：该域名默认不在监控列表显示，批量关闭窗口时也不会出现；需在「监控白名单」卡片点击「保存并下发」">${inMonWl ? '已在监控白名单' : '加入监控白名单'}</button>
-    <button class="btn sm ${wl ? 'primary' : 'danger'}" id="urlDetailRule" type="button" title="${ruleBtnTitle}">${ruleBtnLabel}</button>`;
-  $('urlDetailRule').addEventListener('click', () => appendRules([domain], '已加入' + urlListTarget, urlRuleMode));
-  $('urlDetailIgnore').addEventListener('click', () => addDomainToMonitorWhitelist(domain));
-  if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="7" class="empty">当前没有学生机访问该域名</td></tr>';
-  } else {
-    body.innerHTML = rows.map(r => `<tr data-id="${esc(r.id)}">
-      <td class="col-chk"><input type="checkbox" class="chk url-chk" data-id="${esc(r.id)}" /></td>
-      <td><div class="ellip" title="${esc(r.student)}">${esc(r.student)}</div><div class="cell-sub"><span class="dot ${r.online ? 'on' : 'off'}"></span>${esc(r.ip || '-')}</div></td>
-      <td>${r.visits}</td>
-      <td>${r.pages}</td>
-      <td class="cell-sub" style="margin:0;">${timeAgo(r.last)}</td>
-      <td>${r.browsers.map(browserLabel).join(' ')}</td>
-      <td><div class="ops">
-        <button class="btn xs danger url-close-one" data-id="${esc(r.id)}">关闭窗口</button>
-      </div></td>
-    </tr>`).join('');
-  }
-  $('urlPagerInfo').textContent = total ? `共 ${total} 台学生机 · 第 ${urlDetailPage}/${pages} 页` : '';
-  $('urlPrev').disabled = urlDetailPage <= 1;
-  $('urlNext').disabled = urlDetailPage >= pages;
-  body.querySelectorAll('.url-chk').forEach(c => c.addEventListener('change', () => {
-    c.checked ? urlSelStudents.add(c.dataset.id) : urlSelStudents.delete(c.dataset.id);
-    syncUrlSelection();
-  }));
-  body.querySelectorAll('.url-close-one').forEach(b => b.addEventListener('click', () => {
-    closeURLs([{id: b.dataset.id, url: 'https://' + urlSelected + '/'}]);
-  }));
-  syncUrlSelection();
-}
-function syncUrlSelection() {
-  $('urlBody').querySelectorAll('tr[data-id]').forEach(tr => {
-    const on = urlSelStudents.has(tr.dataset.id);
-    const c = tr.querySelector('.url-chk');
-    if (c) c.checked = on;
-    tr.classList.toggle('sel-row', on);
-  });
-  const allChk = $('urlSelAll');
-  const chks = $('urlBody').querySelectorAll('.url-chk');
-  const checked = [...chks].filter(c => c.checked).length;
-  allChk.checked = chks.length > 0 && checked === chks.length;
-  allChk.indeterminate = checked > 0 && checked < chks.length;
-  $('urlSelCount').textContent = urlSelStudents.size;
-  $('urlBulkBar').classList.toggle('show', urlSelStudents.size > 0);
-}
-$('urlSelAll').addEventListener('change', () => {
-  const on = $('urlSelAll').checked;
-  $('urlBody').querySelectorAll('.url-chk').forEach(c => {
-    on ? urlSelStudents.add(c.dataset.id) : urlSelStudents.delete(c.dataset.id);
-    c.checked = on;
-  });
-  syncUrlSelection();
-});
-$('urlSelClear').addEventListener('click', () => { urlSelStudents.clear(); syncUrlSelection(); });
-$('urlSearch').addEventListener('input', () => {
-  clearTimeout(urlSearchTimer);
-  urlSearchTimer = setTimeout(() => { urlDetailPage = 1; loadUrls(); }, 260);
-});
-$('urlPrev').addEventListener('click', () => { urlDetailPage = Math.max(1, urlDetailPage - 1); renderUrlDetail(); });
-$('urlNext').addEventListener('click', () => { urlDetailPage++; renderUrlDetail(); });
-async function closeURLs(targets) {
-  if (!targets.length) return toast('请先选择要关闭窗口的学生机', false);
-  const domain = urlSelected;
-  if (!confirm(`确定关闭 ${targets.length} 台学生机上显示「${domain}」的 Chrome / Edge 窗口？`)) return;
-  try {
-    const d = await api('/api/urls/close', {method: 'POST', body: JSON.stringify({targets})});
-    toast('已下发关闭窗口「' + domain + '」：' + d.targets + ' 个' + (d.skipped ? '，跳过离线 ' + d.skipped + ' 个' : ''), true);
-    urlSelStudents.clear();
-    syncUrlSelection();
-    loadExecTasks();
-  } catch (e) { toast('关闭窗口失败：' + e.message, false); }
-}
-$('urlCloseSel').addEventListener('click', () => {
-  if (!urlSelected) return toast('请先选择域名', false);
-  closeURLs([...urlSelStudents].map(id => ({id, url: 'https://' + urlSelected + '/'})));
-});
-
-// ==================== 远程命令 ====================
-$('execSend').addEventListener('click', async () => {
-  const ids = [...selected];
-  if (!ids.length) return toast('请先在「学生机管理」勾选目标机器', false);
-  const cmds = $('execCmds').value;
-  if (!cmds.trim()) return toast('请输入要执行的命令', false);
-  if (!confirm(`确定在 ${ids.length} 台学生机上执行这些命令？`)) return;
-  $('execSend').disabled = true;
-  try {
-    const d = await api('/api/exec/dispatch', {method: 'POST', body: JSON.stringify({ids, shell: $('execShell').value, commands: cmds})});
-    toast('已下发 ' + d.commands + ' 条命令到 ' + d.targets + ' 台机器', true);
-    await loadExecTasks();
-  } catch (e) { toast('下发失败：' + e.message, false); }
-  finally { $('execSend').disabled = false; }
-});
-$('execClear').addEventListener('click', async () => {
-  if (!confirm('清空全部执行记录？')) return;
-  try { await api('/api/exec/clear', {method: 'POST'}); await loadExecTasks(); toast('已清空执行记录', true); }
-  catch (e) { toast('清空失败：' + e.message, false); }
-});
-$('execClear2').addEventListener('click', () => $('execClear').click());
-
-// ==================== 执行记录（分页 + 折叠） ====================
-let execTasks = [];
-let execPage = 1, execPageSize = 5, execFilter = '';
-let expandedTasks = new Set();
-let execTargetPages = {}; // taskID -> target page
-
-function execStateLabel(s) {
-  if (s === 'done') return '已完成';
-  if (s === 'running') return '执行中';
-  if (s === 'unknown') return '无响应';
-  return '等待中';
-}
-function shellLabel(shell) {
-  if (shell === 'powershell') return 'PowerShell';
-  if (shell === 'power') return '电源操作';
-  if (shell === 'process') return '进程管控';
-  if (shell === 'url') return '网址窗口';
-  return 'cmd';
-}
-function execCmdText(c) {
-  if (c.kind === 'kill_process') return '结束进程：' + String(c.text || '').split(',').join('、');
-  if (c.kind === 'close_url') return '关闭窗口：' + (c.text || '');
-  return c.text || '';
-}
-async function loadExecTasks() {
-  if (!authed) return;
-  try {
-    const d = await api('/api/exec/tasks');
-    execTasks = d.tasks || [];
-    renderExecTasks();
-  } catch {}
-}
-function filteredExecTasks() {
-  if (!execFilter) return execTasks;
-  return execTasks.filter(t => execFilter === 'done' ? t.state === 'done' : t.state !== 'done');
-}
-function renderExecTasks() {
-  const box = $('execTasks');
-  const all = filteredExecTasks();
-  const pages = Math.max(1, Math.ceil(all.length / execPageSize));
-  if (execPage > pages) execPage = pages;
-  if (execPage < 1) execPage = 1;
-  const tasks = all.slice((execPage - 1) * execPageSize, execPage * execPageSize);
-  $('execTaskCount').textContent = all.length + ' 个任务';
-  if (!tasks.length) {
-    box.innerHTML = '<div class="empty-state"><b>暂无执行记录</b>下发远程命令、电源操作、结束进程或关闭窗口后，结果会显示在这里</div>';
-  } else {
-    box.innerHTML = tasks.map(t => {
-      let done = 0, total = 0;
-      t.targets.forEach(tg => tg.commands.forEach(c => { total++; if (c.state === 'done') done++; }));
-      const open = expandedTasks.has(t.id);
-      const tPageSize = 10;
-      const tPages = Math.max(1, Math.ceil(t.targets.length / tPageSize));
-      let tp = execTargetPages[t.id] || 1;
-      if (tp > tPages) tp = tPages;
-      const targets = t.targets.slice((tp - 1) * tPageSize, tp * tPageSize);
-      return `<div class="exec-task ${open ? 'open' : ''}" data-task="${esc(t.id)}">
-        <div class="exec-head" data-toggle="${esc(t.id)}">
-          <span class="caret"></span>
-          <span class="t">${esc(shellLabel(t.shell))}</span>
-          <span class="badge ${t.state === 'done' ? 'ok' : 'warn'}">${t.state === 'done' ? '全部完成' : '执行中'}</span>
-          <span class="meta">${esc(fmtTime(t.created))}</span>
-          <span class="meta">${t.targets.length} 台 · ${done}/${total} 条</span>
-          <span class="sp"></span>
-          <span class="meta">来源 ${esc(t.by || '-')}</span>
-          <span class="badge muted">${open ? '收起' : '展开'}</span>
-        </div>
-        <div class="exec-body">
-          ${targets.map(tg => `
-            <div class="exec-target">
-              <div class="exec-target-head">
-                <b>${esc(tg.name || shortID(tg.client_id))}</b>
-                <span class="badge ${tg.state === 'done' ? 'ok' : (tg.state === 'unknown' ? 'muted' : 'warn')}">${execStateLabel(tg.state)}</span>
-              </div>
-              ${tg.commands.map(c => `
-                <div class="exec-cmd">
-                  <div class="ct">${esc(execCmdText(c))}</div>
-                  <div class="meta">${execStateLabel(c.state)}${c.state === 'done' ? ` · 退出码 ${c.exit_code} · 耗时 ${c.duration_ms} ms` : ''}${c.time ? ' · ' + esc(fmtTime(c.time)) : ''}</div>
-                  ${c.error ? `<div class="meta" style="color:var(--danger);">${esc(c.error)}</div>` : ''}
-                  ${c.output ? `<pre class="exec-out">${esc(c.output)}</pre>` : ''}
-                </div>`).join('')}
-            </div>`).join('')}
-          ${tPages > 1 ? `<div class="exec-pager">
-            <span>共 ${t.targets.length} 台 · 第 ${tp}/${tPages} 页</span>
-            <span class="sp"></span>
-            <button class="btn xs" data-tpage="prev" data-task="${esc(t.id)}" ${tp <= 1 ? 'disabled' : ''}>上一页</button>
-            <button class="btn xs" data-tpage="next" data-task="${esc(t.id)}" ${tp >= tPages ? 'disabled' : ''}>下一页</button>
-          </div>` : ''}
-        </div>
-      </div>`;
-    }).join('');
-  }
-  $('execPagerInfo').textContent = all.length ? `共 ${all.length} 个任务 · 第 ${execPage}/${pages} 页` : '';
-  $('execPrev').disabled = execPage <= 1;
-  $('execNext').disabled = execPage >= pages;
-  let nums = '';
-  let start = Math.max(1, execPage - 2), end = Math.min(pages, start + 4);
-  start = Math.max(1, end - 4);
-  for (let i = start; i <= end; i++) nums += `<button type="button" data-ep="${i}" class="${i === execPage ? 'on' : ''}">${i}</button>`;
-  $('execPageNums').innerHTML = nums;
-}
-$('execTasks').addEventListener('click', e => {
-  const tp = e.target.closest('button[data-tpage]');
-  if (tp) {
-    e.stopPropagation();
-    const id = tp.dataset.task;
-    const cur = execTargetPages[id] || 1;
-    execTargetPages[id] = tp.dataset.tpage === 'next' ? cur + 1 : Math.max(1, cur - 1);
-    renderExecTasks();
-    return;
-  }
-  const head = e.target.closest('[data-toggle]');
-  if (!head) return;
-  const id = head.dataset.toggle;
-  if (expandedTasks.has(id)) expandedTasks.delete(id); else expandedTasks.add(id);
-  renderExecTasks();
-});
-$('execFilter').addEventListener('change', () => { execFilter = $('execFilter').value; execPage = 1; renderExecTasks(); });
-$('execPageSize').addEventListener('change', () => { execPageSize = parseInt($('execPageSize').value, 10) || 5; execPage = 1; renderExecTasks(); });
-$('execPrev').addEventListener('click', () => { execPage = Math.max(1, execPage - 1); renderExecTasks(); });
-$('execNext').addEventListener('click', () => { execPage++; renderExecTasks(); });
-$('execPageNums').addEventListener('click', e => { const b = e.target.closest('button[data-ep]'); if (b) { execPage = parseInt(b.dataset.ep, 10); renderExecTasks(); } });
-$('execRefresh').addEventListener('click', () => loadExecTasks());
-$('execFilter').addEventListener('change', () => {});
-
-// ==================== 屏幕监测 ====================
-let scrOn = false, scrIds = [], scrFrames = {}, scrInterval = 5, scrModalId = '';
-let scrStatus = {}; // id -> {input_error, input_window, capture_error, client_elevated}
-let scrHeartbeat = null, scrPollTimer = null;
-
-// recordScreenStatus 记录客户端上报的运行状态（输入被拦截 / 抓屏失败 / 权限级别）
-function recordScreenStatus(it) {
-  if (!it || !it.id) return;
-  scrStatus[it.id] = {
-    input_error: it.input_error || '',
-    input_window: it.input_window || '',
-    capture_error: it.capture_error || '',
-    client_elevated: typeof it.client_elevated === 'boolean' ? it.client_elevated : undefined,
-  };
-}
-
-function fillScreenScope() {
-  const el = $('scrScope');
-  if (!el) return;
-  const cur = el.value || 'online';
-  const opts = [['online', '全部在线学生机']];
-  if (selected.size) opts.push(['selected', `已勾选学生机（${selected.size} 台）`]);
-  for (const g of groups) opts.push(['group:' + g, '分组：' + g]);
-  el.innerHTML = opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
-  el.value = opts.some(o => o[0] === cur) ? cur : 'online';
-}
-function screenScopeIds() {
-  const v = $('scrScope').value;
-  const list = lastList || [];
-  if (v === 'selected') return list.filter(s => selected.has(s.id)).map(s => s.id);
-  if (v.indexOf('group:') === 0) {
-    const g = v.slice(6);
-    return list.filter(s => (s.group || '') === g).map(s => s.id);
-  }
-  return list.filter(s => s.online).map(s => s.id);
-}
-async function sendScreenWatch(stop) {
-  return api('/api/screen/watch', {method: 'POST', body: JSON.stringify({ids: scrIds, interval: scrInterval, stop: !!stop})});
-}
-async function startScreens() {
-  const ids = screenScopeIds();
-  if (!ids.length) return toast('所选范围内没有可监测的学生机', false);
-  scrInterval = parseInt($('scrInterval').value, 10) || 5;
-  scrIds = ids;
-  scrOn = true;
-  scrFrames = {};
-  scrStatus = {};
-  $('scrStart').disabled = true;
-  $('scrStop').disabled = false;
-  $('scrStatus').textContent = `监测中 ${ids.length} 台 · 每 ${scrInterval} 秒刷新`;
-  try {
-    await sendScreenWatch(false);
-  } catch (e) {
-    scrOn = false;
-    $('scrStart').disabled = false; $('scrStop').disabled = true;
-    $('scrStatus').textContent = '未开始监测';
-    return toast('开始监测失败：' + e.message, false);
-  }
-  renderScreenGrid(true);
-  clearInterval(scrHeartbeat); clearInterval(scrPollTimer);
-  scrHeartbeat = setInterval(() => { if (scrOn) sendScreenWatch(false).catch(() => {}); }, 3000);
-  scrPollTimer = setInterval(pollScreens, scrInterval * 1000);
-  pollScreens();
-}
-async function stopScreens(silent) {
-  if (!scrOn) return;
-  scrOn = false;
-  clearInterval(scrHeartbeat); clearInterval(scrPollTimer);
-  $('scrStart').disabled = false;
-  $('scrStop').disabled = true;
-  $('scrStatus').textContent = '未开始监测';
-  try { await sendScreenWatch(true); } catch {}
-  scrStatus = {};
-  closeScreenModal();
-  renderScreenGrid(true);
-  if (!silent) toast('已停止监测', true);
-}
-async function pollScreens() {
-  if (!scrOn || !scrIds.length) return;
-  try {
-    const d = await api('/api/screens?ids=' + encodeURIComponent(scrIds.join(',')));
-    for (const it of (d.items || [])) {
-      recordScreenStatus(it);
-      if (!it.image) continue;
-      const prev = scrFrames[it.id];
-      if (prev && prev.seq === it.seq) { prev.updated = it.updated; continue; }
-      scrFrames[it.id] = {seq: it.seq, updated: it.updated, size: it.size, url: 'data:image/jpeg;base64,' + it.image};
-    }
-    updateScreenFrames();
-  } catch {}
-}
-function renderScreenGrid(rebuild) {
-  const grid = $('screenGrid');
-  $('screenEmpty').style.display = scrOn ? 'none' : '';
-  $('scrCount').textContent = scrOn ? scrIds.length + ' 台' : '0 台';
-  if (!scrOn) { grid.innerHTML = ''; return; }
-  if (rebuild) {
-    const byId = new Map((lastList || []).map(s => [s.id, s]));
-    grid.innerHTML = scrIds.map(id => {
-      const s = byId.get(id) || {id, name: shortID(id), ip: '', online: false};
-      return `<div class="screen-card" data-id="${esc(id)}" title="点击查看大图">
-        <div class="screen-thumb">
-          <img alt="" style="display:none;" data-seq="" />
-          <span class="ph">等待画面…</span>
-          <span class="screen-live"><span class="dot on"></span>监测中</span>
-        </div>
-        <div class="screen-meta">
-          <span class="dot ${s.online ? 'on' : 'off'}"></span>
-          <span class="nm">${esc(s.name || shortID(id))}</span>
-          <span class="badge muted">${esc(s.ip || '-')}</span>
-          <span class="sp"></span>
-          <span class="ts">等待画面…</span>
-        </div>
-      </div>`;
-    }).join('');
-  }
-  updateScreenFrames();
-}
-function updateScreenFrames() {
-  const byId = new Map((lastList || []).map(s => [s.id, s]));
-  let got = 0;
-  $('screenGrid').querySelectorAll('.screen-card').forEach(card => {
-    const id = card.dataset.id;
-    const f = scrFrames[id];
-    const img = card.querySelector('img'), ph = card.querySelector('.ph'), ts = card.querySelector('.ts');
-    const live = card.querySelector('.screen-live');
-    if (f && f.url) {
-      got++;
-      if (img.dataset.seq !== String(f.seq)) { img.src = f.url; img.dataset.seq = f.seq; }
-      img.style.display = 'block';
-      ph.style.display = 'none';
-      ts.textContent = timeAgo(f.updated) + ' · ' + Math.max(1, Math.round(f.size / 1024)) + ' KB';
-      if (live) { live.className = 'screen-live'; live.innerHTML = '<span class="dot on"></span>监测中'; }
-    } else {
-      ts.textContent = '等待画面…';
-      if (live) { live.className = 'screen-live waiting'; live.innerHTML = '<span class="dot"></span>等待画面'; }
-    }
-    const s = byId.get(id);
-    const dot = card.querySelector('.screen-meta .dot');
-    if (s && dot) dot.className = 'dot ' + (s.online ? 'on' : 'off');
-    const nm = card.querySelector('.nm');
-    if (s && nm && s.name) nm.textContent = s.name;
-  });
-  if (scrOn) $('scrStatus').textContent = `监测中 ${scrIds.length} 台 · 已有画面 ${got} 台 · 每 ${scrInterval} 秒刷新`;
-  updateScreenModal();
-}
-function updateScreenModal() {
-  if (!scrModalId) return;
-  const s = (lastList || []).find(x => x.id === scrModalId) || {id: scrModalId, name: shortID(scrModalId), ip: ''};
-  $('scrModalName').textContent = s.name || shortID(scrModalId);
-  $('scrModalIp').textContent = s.ip || '-';
-  const f = scrFrames[scrModalId];
-  const img = $('scrModalImg'), ph = $('scrModalPh'), ts = $('scrModalTs');
-  if (f && f.url) {
-    if (img.dataset.seq !== String(f.seq)) { img.src = f.url; img.dataset.seq = f.seq; }
-    img.style.display = 'block'; ph.style.display = 'none';
-    const qLabel = QUALITY_LABEL[scrQuality] || '高清';
-    let dims = '';
-    if (img.dataset.seq === String(f.seq) && img.complete && img.naturalWidth) {
-      dims = `${img.naturalWidth}×${img.naturalHeight} · `;
-    }
-    ts.textContent = (ctrlOn ? '实时 · ' : timeAgo(f.updated) + ' · ') + qLabel + ' · ' + dims + Math.max(1, Math.round(f.size / 1024)) + ' KB';
-  } else {
-    img.style.display = 'none'; ph.style.display = '';
-    ts.textContent = '等待画面…';
-  }
-  updateScreenWarn();
-}
-// updateScreenWarn 根据学生机上报的状态提示"为什么控制没反应"（UIPI / 安全桌面 / 未提权）
-function updateScreenWarn() {
-  const el = $('scrCtrlWarn');
-  if (!el || !scrModalId) return;
-  const st = scrStatus[scrModalId] || {};
-  let msg = '';
-  if (st.capture_error) {
-    msg = st.capture_error === 'secure_desktop'
-      ? '学生机当前处于锁屏或 UAC 安全桌面：画面无法抓取，远程输入也会失效，请先在学生机上处理。'
-      : '学生机画面抓取失败，正在重试…';
-  } else if (st.input_error === 'secure_desktop') {
-    msg = '远程输入被拦截：学生机当前处于锁屏或 UAC 安全桌面，鼠标键盘无法送入。';
-  } else if (st.input_error) {
-    const win = st.input_window ? '「' + st.input_window + '」' : '';
-    msg = '远程输入被 Windows 拦截：学生机前台窗口' + win + '需要管理员权限（如 regedit、UAC 提示），输入事件被系统丢弃。';
-    msg += st.client_elevated === false
-      ? ' 学生机客户端当前以普通权限运行，请改为管理员身份运行后再控制管理员窗口。'
-      : ' 学生机客户端已是管理员权限，仍失败通常是 UAC 安全桌面拦截（可在机房关闭 UAC）。';
-  } else if (ctrlOn && st.client_elevated === false) {
-    msg = '提示：学生机客户端未以管理员身份运行，无法远程控制 regedit、UAC 等管理员权限窗口（普通窗口不受影响）。';
-  }
-  if (msg) { el.textContent = msg; el.style.display = ''; }
-  else { el.style.display = 'none'; }
-}
-function openScreenModal(id) {
-  if (scrModalId && scrModalId !== id) setControl(false);
-  scrModalId = id;
-  $('screenMask').classList.add('show');
-  syncFullscreenUI();
-  updateScreenModal();
-}
-function closeScreenModal() {
-  if (ctrlOn) setControl(false);
-  if (document.fullscreenElement === $('scrModal')) {
-    try { document.exitFullscreen(); } catch {}
-  }
-  $('scrModal').classList.remove('fs');
-  syncFullscreenUI();
-  scrModalId = '';
-  $('screenMask').classList.remove('show');
-}
-
-// ---- 全屏观看 / 全屏控制 ----
-function modalFullscreenOn() {
-  const m = $('scrModal');
-  return document.fullscreenElement === m || m.classList.contains('fs');
-}
-function syncFullscreenUI() {
-  $('scrFullBtn').textContent = modalFullscreenOn() ? '退出全屏' : '全屏观看';
-}
-async function toggleFullscreen() {
-  const m = $('scrModal');
-  const want = !modalFullscreenOn();
-  try {
-    if (want) {
-      if (m.requestFullscreen) await m.requestFullscreen();
-      else m.classList.add('fs');
-    } else {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else m.classList.remove('fs');
-    }
-  } catch {
-    m.classList.toggle('fs', want); // 浏览器拒绝全屏时的降级：铺满窗口
-  }
-  syncFullscreenUI();
-}
-document.addEventListener('fullscreenchange', () => {
-  const m = $('scrModal');
-  if (document.fullscreenElement !== m) m.classList.remove('fs');
-  syncFullscreenUI();
-  updateScreenModal();
-});
-
-// ---- 远程桌面控制：鼠标 / 键盘事件发送 ----
-let ctrlOn = false, ctrlPressed = new Set(), ctrlMovePending = null, ctrlMoveTimer = null, ctrlLastMoveAt = 0, ctrlMouseDown = false;
-let realtimeStop = null;
-const QUALITY_LABEL = {smooth: '流畅', sd: '标清', hd: '高清', uhd: '超清'};
-const QUALITY_RES = {smooth: 640, sd: 960, hd: 1280, uhd: 1920};
-let scrQuality = (() => {
-  try {
-    const q = localStorage.getItem('urlblock_scr_quality');
-    return QUALITY_LABEL[q] ? q : 'hd';
-  } catch { return 'hd'; }
-})();
-function updateQualityUI() {
-  const q = QUALITY_LABEL[scrQuality] || '高清';
-  $('scrQualityBadge').textContent = q + ' ' + (QUALITY_RES[scrQuality] || 1280);
-  $('scrQuality').title = '屏幕传输质量：' + q + '（宽 ' + (QUALITY_RES[scrQuality] || 1280) + '，默认高清 1280）';
-  if (ctrlOn) $('scrCtrlBadge').textContent = '控制中 · 实时 · ' + q;
-}
-
-// controlSession 开启/关闭远程控制实时模式并设置画面质量
-function controlSession(id, active, quality) {
-  return api('/api/control/session', {method: 'POST', body: JSON.stringify({id, active, quality: quality || scrQuality})});
-}
-// startRealtimePoll 远程控制期间高频拉取该学生机最新画面（约 10 帧/秒），实现实时画面
-function startRealtimePoll() {
-  stopRealtimePoll();
-  let stopped = false;
-  realtimeStop = () => { stopped = true; };
-  const tick = async () => {
-    if (stopped || !ctrlOn || !scrModalId) return;
-    const id = scrModalId;
-    try {
-      const d = await api('/api/screens?ids=' + encodeURIComponent(id));
-      for (const it of (d.items || [])) {
-        recordScreenStatus(it);
-        if (!it.image) continue;
-        const prev = scrFrames[it.id];
-        if (!prev || prev.seq !== it.seq) {
-          scrFrames[it.id] = {seq: it.seq, updated: it.updated, size: it.size, url: 'data:image/jpeg;base64,' + it.image};
-        } else if (it.updated) {
-          prev.updated = it.updated;
-        }
-      }
-      updateScreenFrames();
-    } catch (e) {}
-    if (!stopped && ctrlOn) setTimeout(tick, 90);
-  };
-  tick();
-}
-function stopRealtimePoll() {
-  if (realtimeStop) { realtimeStop(); realtimeStop = null; }
-}
-
-function sendInputRaw(id, events) {
-  if (!id || !events || !events.length) return;
-  const headers = {'Content-Type': 'application/json'};
-  const t = getToken();
-  if (t) headers['X-Auth-Token'] = t;
-  fetch('/api/control/input', {method: 'POST', headers, body: JSON.stringify({id, events})})
-    .then(r => {
-      if (r.status === 401) { setToken(''); showLogin('登录已失效，请重新输入密码'); }
-      else if (r.status === 409 && ctrlOn) { toast('该学生机已停止监测，远程控制已退出', false); setControl(false); }
-    })
-    .catch(() => {});
-}
-function releaseCtrlKeys() {
-  if (!scrModalId || !ctrlPressed.size) return;
-  const evs = [...ctrlPressed].map(vk => ({t: 'keyup', vk}));
-  ctrlPressed.clear();
-  sendInputRaw(scrModalId, evs);
-}
-async function setControl(on) {
-  if (on && !scrOn) return toast('请先开始屏幕监测', false);
-  if (on === ctrlOn) return;
-  const id = scrModalId;
-  if (!id) return;
-  if (on) {
-    try {
-      await controlSession(id, true, scrQuality);
-    } catch (e) {
-      toast('开启远程控制失败：' + e.message, false);
-      return;
-    }
-    if (scrModalId !== id) return; // 请求期间弹窗已关闭
-  }
-  if (!on) {
-    releaseCtrlKeys();
-    if (ctrlMoveTimer) { clearTimeout(ctrlMoveTimer); ctrlMoveTimer = null; }
-    ctrlMovePending = null;
-    ctrlMouseDown = false;
-    stopRealtimePoll();
-    controlSession(id, false).catch(() => {});
-  }
-  ctrlOn = on;
-  $('scrCtrlBtn').style.display = on ? 'none' : '';
-  $('scrCtrlBar').style.display = on ? 'flex' : 'none';
-  $('scrCtrlBadge').style.display = on ? '' : 'none';
-  $('scrCtrlBadge').textContent = '控制中 · 实时 · ' + (QUALITY_LABEL[scrQuality] || '高清');
-  $('scrBig').classList.toggle('controlling', on);
-  document.body.classList.toggle('scr-controlling', on);
-  if (on) {
-    startRealtimePoll();
-    toast('远程控制已开启：画面实时传输（' + (QUALITY_LABEL[scrQuality] || '高清') + '），点击画面操作鼠标，键盘直接输入到学生机', true);
-  }
-  updateScreenModal();
-}
-// imgNormCoords 把鼠标位置换算为相对画面内容的 0..1 坐标（考虑 object-fit: contain 留白）
-function imgNormCoords(e) {
-  const img = $('scrModalImg');
-  const rect = img.getBoundingClientRect();
-  const nw = img.naturalWidth || 16, nh = img.naturalHeight || 9;
-  const scale = Math.min(rect.width / nw, rect.height / nh);
-  const dw = nw * scale, dh = nh * scale;
-  const ox = rect.left + (rect.width - dw) / 2;
-  const oy = rect.top + (rect.height - dh) / 2;
-  let x = (e.clientX - ox) / dw, y = (e.clientY - oy) / dh;
-  x = Math.min(1, Math.max(0, x));
-  y = Math.min(1, Math.max(0, y));
-  return {x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000};
-}
-// queueMouseMove 节流发送鼠标移动（约 25 次/秒）
-function queueMouseMove(x, y) {
-  ctrlMovePending = {t: 'move', x, y};
-  const now = performance.now();
-  const wait = Math.max(0, 35 - (now - ctrlLastMoveAt));
-  if (wait <= 0) {
-    ctrlLastMoveAt = now;
-    sendInputRaw(scrModalId, [ctrlMovePending]);
-    ctrlMovePending = null;
-    return;
-  }
-  if (ctrlMoveTimer) return;
-  ctrlMoveTimer = setTimeout(() => {
-    ctrlMoveTimer = null;
-    if (ctrlOn && ctrlMovePending) {
-      ctrlLastMoveAt = performance.now();
-      sendInputRaw(scrModalId, [ctrlMovePending]);
-      ctrlMovePending = null;
-    }
-  }, wait);
-}
-function mouseButtonName(btn) { return btn === 2 ? 'right' : (btn === 1 ? 'middle' : 'left'); }
-const scrBig = $('scrBig');
-scrBig.addEventListener('mousemove', e => {
-  if (!ctrlOn) return;
-  const p = imgNormCoords(e);
-  queueMouseMove(p.x, p.y);
-});
-scrBig.addEventListener('mousedown', e => {
-  if (!ctrlOn) return;
-  e.preventDefault();
-  ctrlMouseDown = true;
-  const p = imgNormCoords(e);
-  sendInputRaw(scrModalId, [{t: 'down', x: p.x, y: p.y, b: mouseButtonName(e.button)}]);
-});
-window.addEventListener('mouseup', e => {
-  if (!ctrlOn || !ctrlMouseDown) return;
-  ctrlMouseDown = false;
-  const p = imgNormCoords(e);
-  sendInputRaw(scrModalId, [{t: 'up', x: p.x, y: p.y, b: mouseButtonName(e.button)}]);
-});
-scrBig.addEventListener('wheel', e => {
-  if (!ctrlOn) return;
-  e.preventDefault();
-  sendInputRaw(scrModalId, [{t: 'wheel', d: e.deltaY > 0 ? -1 : 1}]);
-}, {passive: false});
-scrBig.addEventListener('contextmenu', e => { if (ctrlOn) e.preventDefault(); });
-function sendCtrlText() {
-  const inp = $('scrCtrlText');
-  const text = inp.value;
-  if (!text) return;
-  sendInputRaw(scrModalId, [{t: 'text', text}]);
-  inp.value = '';
-}
-$('scrCtrlSendText').addEventListener('click', sendCtrlText);
-$('scrCtrlText').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); sendCtrlText(); }
-});
-window.addEventListener('blur', () => { if (ctrlOn) releaseCtrlKeys(); });
-
-$('screenGrid').addEventListener('click', e => {
-  const card = e.target.closest('.screen-card');
-  if (card) openScreenModal(card.dataset.id);
-});
-$('scrModalClose').addEventListener('click', closeScreenModal);
-$('screenMask').addEventListener('click', e => { if (e.target === $('screenMask') && !ctrlOn) closeScreenModal(); });
-$('scrCtrlBtn').addEventListener('click', () => setControl(true));
-$('scrCtrlStop').addEventListener('click', async () => { await setControl(false); toast('已停止远程控制', true); });
-$('scrFullBtn').addEventListener('click', toggleFullscreen);
-$('scrModalImg').addEventListener('load', () => updateScreenModal());
-// 画质切换：控制中立即生效（服务端通知客户端切换抓屏参数），并在控制条/时间栏显示当前档位与分辨率
-$('scrQuality').value = scrQuality;
-updateQualityUI();
-$('scrQuality').addEventListener('change', async () => {
-  scrQuality = $('scrQuality').value;
-  try { localStorage.setItem('urlblock_scr_quality', scrQuality); } catch {}
-  updateQualityUI();
-  updateScreenModal();
-  if (ctrlOn && scrModalId) {
-    try {
-      await controlSession(scrModalId, true, scrQuality);
-      toast('画面质量已切换为「' + QUALITY_LABEL[scrQuality] + '（' + QUALITY_RES[scrQuality] + ' 宽）」', true);
-    } catch (e) {
-      toast('切换画质失败：' + e.message, false);
-    }
-  }
-});
-$('scrStart').addEventListener('click', startScreens);
-$('scrStop').addEventListener('click', () => stopScreens(false));
-$('scrInterval').addEventListener('change', async () => {
-  if (scrOn) { await stopScreens(true); startScreens(); }
-});
-document.addEventListener('keydown', e => {
-  if (ctrlOn && scrModalId) {
-    if (e.target === $('scrCtrlText')) return; // 文字输入框内的按键不转发
-    e.preventDefault();
-    const vk = e.keyCode || 0;
-    if (vk && !e.repeat) {
-      ctrlPressed.add(vk);
-      sendInputRaw(scrModalId, [{t: 'keydown', vk}]);
-    }
-    return;
-  }
-  if (e.key === 'Escape') closeScreenModal();
-});
-document.addEventListener('keyup', e => {
-  if (ctrlOn && scrModalId) {
-    if (e.target === $('scrCtrlText')) return;
-    e.preventDefault();
-    const vk = e.keyCode || 0;
-    if (vk) {
-      ctrlPressed.delete(vk);
-      sendInputRaw(scrModalId, [{t: 'keyup', vk}]);
-    }
-  }
-});
-
-// ==================== 机房常用封禁 ====================
-let restrictItems = [], restrictEnabled = new Set(), restrictSig = '';
-async function loadRestrictions() {
-  if (!authed) return;
-  try {
-    const d = await api('/api/restrictions');
-    restrictItems = d.items || [];
-    const list = d.enabled || [];
-    const sig = JSON.stringify([restrictItems.map(i => i.key), list]);
-    if (sig === restrictSig) return;
-    restrictSig = sig;
-    restrictEnabled = new Set(list);
-    renderRestrictions();
-  } catch {}
-}
-function renderRestrictions() {
-  $('navRestrictCount').textContent = restrictEnabled.size;
-  $('rstCount').textContent = restrictEnabled.size + ' 项已启用';
-  const box = $('restrictList');
-  if (!restrictItems.length) {
-    box.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">暂无可用的封禁项</div>';
-    return;
-  }
-  box.innerHTML = restrictItems.map(it => {
-    const on = restrictEnabled.has(it.key);
-    return `<div class="restrict-item ${on ? 'on' : ''}" data-key="${esc(it.key)}">
-      <label class="switch" title="${on ? '点击解除' : '点击启用'}">
-        <input type="checkbox" class="rst-chk" data-key="${esc(it.key)}" ${on ? 'checked' : ''} />
-        <span></span>
-      </label>
-      <div class="txt">
-        <div class="ttl">${esc(it.label)}${it.admin ? ' <span class="badge warn">需管理员</span>' : ''}${on ? ' <span class="badge ok">已启用</span>' : ''}</div>
-        <div class="dsc">${esc(it.desc)}</div>
-      </div>
-    </div>`;
-  }).join('');
-  box.querySelectorAll('.rst-chk').forEach(chk => chk.addEventListener('change', async () => {
-    const next = new Set(restrictEnabled);
-    chk.checked ? next.add(chk.dataset.key) : next.delete(chk.dataset.key);
-    box.querySelectorAll('.rst-chk').forEach(c => { c.disabled = true; });
-    try {
-      const d = await api('/api/restrictions', {method: 'POST', body: JSON.stringify({enabled: [...next]})});
-      restrictEnabled = new Set(d.enabled || []);
-      restrictSig = '';
-      renderRestrictions();
-      toast(restrictEnabled.size ? '已保存并下发：' + restrictEnabled.size + ' 项策略生效' : '已解除全部封禁策略并下发', true);
-    } catch (e) {
-      restrictSig = '';
-      renderRestrictions();
-      toast('保存失败：' + e.message, false);
-    }
-  }));
-  // 整张卡片可点击切换
-  box.querySelectorAll('.restrict-item').forEach(item => item.addEventListener('click', e => {
-    if (e.target.closest('.switch') || e.target.closest('input')) return;
-    const chk = item.querySelector('.rst-chk');
-    if (chk && !chk.disabled) chk.click();
-  }));
-}
-
-// ==================== 设置 ====================
-$('saveURL').addEventListener('click', async () => {
-  try {
-    await api('/api/students/server-url', {method: 'POST', body: JSON.stringify({server_url: $('serverURL').value})});
-    toast('服务端地址已下发，学生端将自动跟随', true);
-  } catch (e) { toast('下发失败：' + e.message, false); }
-});
-$('passSave').addEventListener('click', async () => {
-  const oldPw = $('passOld').value, newPw = $('passNew').value;
-  if (!newPw) return toast('请输入新密码', false);
-  try {
-    await api('/api/auth/password', {method: 'POST', body: JSON.stringify({old: oldPw, new: newPw})});
-    $('passOld').value = ''; $('passNew').value = '';
-    toast('管理密码已保存', true);
-    setToken('');
-    await checkAuth();
-  } catch (e) { toast('保存失败：' + e.message, false); }
-});
-
-async function loadServerURL() {
-  if (!authed) return;
-  try { const d = await api('/api/students'); if (d.server_url) $('serverURL').value = d.server_url; } catch {}
-}
-async function checkHealth() {
-  try {
-    const r = await fetch('/api/health');
-    $('pillHealth').innerHTML = '<span class="dot on"></span>服务正常';
-    $('sideDot').className = 'dot on';
-    return r.ok;
-  } catch {
-    $('pillHealth').innerHTML = '<span class="dot off"></span>服务异常';
-    $('sideDot').className = 'dot off';
-    return false;
-  }
-}
-async function refreshAll() {
-  await load();
-  await loadStudents();
-  await loadServerURL();
-  await loadClientPkg();
-  await loadExecTasks();
-  await loadProcesses();
-  await loadUrlIgnore();
-  await loadUrls();
-  await loadPicker();
-  await loadRestrictions();
-}
-
-// ==================== 启动与轮询 ====================
-checkHealth();
-setInterval(checkHealth, 10000);
-setInterval(() => { if (authed) loadStudents(); }, 5000);
-setInterval(() => { if (authed) loadExecTasks(); }, 5000);
-setInterval(() => { if (authed) loadProcesses(); }, 5000);
-setInterval(() => { if (authed) loadUrls(); }, 5000);
-setInterval(() => { if (authed) loadClientPkg(); }, 15000);
-setInterval(() => { if (authed && activeView === 'rules') loadPicker(); }, 10000);
-setInterval(() => { if (authed && activeView === 'restrict') loadRestrictions(); }, 10000);
-(async () => {
-  try {
-    if (await checkAuth()) await refreshAll();
-    const h = location.hash.replace('#', '');
-    if (h === 'grid') showView('students', {grid: true, hash: false});
-    else if (h && VIEW_META[h]) showView(h, {hash: false});
-    else showView('overview', {hash: false});
-  } catch (e) {
-    showLogin(e.message || '无法连接服务端');
-  }
-})();
-</script>
+<!-- 管理页脚本：按下列顺序加载，共用全局作用域（纯静态文件，随服务端 go:embed 打包） -->
+<script src="js/core.js?v=__BUILD_VERSION__"></script>
+<script src="js/rules.js?v=__BUILD_VERSION__"></script>
+<script src="js/students.js?v=__BUILD_VERSION__"></script>
+<script src="js/process.js?v=__BUILD_VERSION__"></script>
+<script src="js/urls.js?v=__BUILD_VERSION__"></script>
+<script src="js/commands.js?v=__BUILD_VERSION__"></script>
+<script src="js/exec.js?v=__BUILD_VERSION__"></script>
+<script src="js/policy.js?v=__BUILD_VERSION__"></script>
+<script src="js/screens.js?v=__BUILD_VERSION__"></script>
+<script src="js/ctxmenu.js?v=__BUILD_VERSION__"></script>
+<script src="js/restrict.js?v=__BUILD_VERSION__"></script>
+<script src="js/settings.js?v=__BUILD_VERSION__"></script>
+<script src="js/boot.js?v=__BUILD_VERSION__"></script>
 </body>
 </html>
